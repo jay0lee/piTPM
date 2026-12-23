@@ -12,11 +12,11 @@ Standards-compliant **[TCG TPM 2.0](https://trustedcomputinggroup.org/resource/t
 
 ## Supported Raspberry Pi Models (Single Universal Install)
 
-| SoC | Firmware Stub | Kernel Flavour | Supported Models |
+| Supported Models | SoC | Kernel Flavour | Firmware Stub |
 | :--- | :--- | :--- | :--- |
-| **BCM2712** | `armstub8-2712-ftpm.bin` | `rpi-2712` (16K) / `rpi-v8` (4K) | Raspberry Pi 5, Pi 500, Compute Module 5 (CM5) |
-| **BCM2711** | `armstub8-2711-ftpm.bin` | `rpi-v8` (4K) | Raspberry Pi 4 Model B, Pi 400, Compute Module 4 (CM4 / CM4S) |
-| **BCM2837** | `armstub8-2837-ftpm.bin` | `rpi-v8` (4K) | Raspberry Pi 3B / 3B+ / 3A+, Pi Zero 2 W, CM3 / CM3+, Pi 2 v1.2 |
+| **[Raspberry Pi 5](https://www.raspberrypi.com/products/raspberry-pi-5/)**, **[Pi 500](https://www.raspberrypi.com/products/raspberry-pi-500/)**, **[Pi 500+](https://www.raspberrypi.com/products/raspberry-pi-500-plus/)**, **[Compute Module 5 (CM5)](https://www.raspberrypi.com/products/compute-module-5/)** | [BCM2712](https://www.raspberrypi.com/documentation/computers/processors.html#bcm2712) | `rpi-2712` (16K) / `rpi-v8` (4K) | `armstub8-2712-ftpm.bin` |
+| **[Raspberry Pi 4 Model B](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/)**, **[Pi 400](https://www.raspberrypi.com/products/raspberry-pi-400-unit/)**, **[Compute Module 4 (CM4)](https://www.raspberrypi.com/products/compute-module-4/)**, **[CM4S](https://pip.raspberrypi.com/documents/RP-008177-DS-cm4s-datasheet.pdf)** | [BCM2711](https://www.raspberrypi.com/documentation/computers/processors.html#bcm2711) | `rpi-v8` (4K) | `armstub8-2711-ftpm.bin` |
+| **[Raspberry Pi 3B+](https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/)**, **[3B](https://www.raspberrypi.com/products/raspberry-pi-3-model-b/)**, **[3A+](https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/)**, **[Pi Zero 2 W](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/)**, **[CM3+](https://www.raspberrypi.com/products/compute-module-3-plus/)**, **[CM3](https://www.raspberrypi.com/products/compute-module-3/)**, **[Pi 2B v1.2](https://www.raspberrypi.com/products/raspberry-pi-2-model-b/)** | [BCM2837](https://www.raspberrypi.com/documentation/computers/processors.html#bcm2837) / [RP3A0](https://www.raspberrypi.com/documentation/computers/processors.html#rp3a0) | `rpi-v8` (4K) | `armstub8-2837-ftpm.bin` |
 
 ## Security Comparison: Real Hardware TPM vs. `piTPM` vs. Keys on Disk
 
