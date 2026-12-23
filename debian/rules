@@ -1,0 +1,65 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: GPL-2.0-only
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+DKMS_VER := 1.0.1
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	$(MAKE) -C userspace clean
+
+override_dh_auto_build:
+	# Verify pre-built bare-metal EL3 BL31 binaries exist in build/tfa-work
+	test -f build/tfa-work/tfa-2712/build/rpi5/release/bl31.bin
+	test -f build/tfa-work/tfa-up/build/rpi4/release/bl31.bin
+	test -f build/tfa-work/tfa-up/build/rpi3_direct/release/bl31.bin
+	$(MAKE) -C userspace all
+
+override_dh_auto_test:
+	# Unit tests executed prior to packaging via tests/run_unit_tests.sh
+
+override_dh_auto_install:
+	# --- 1. Populate rpi-ftpm-dkms (/usr/src/rpi-ftpm-1.0.1) ---
+	install -d debian/rpi-ftpm-dkms/usr/src/rpi-ftpm-$(DKMS_VER)
+	install -m 0644 kernel/rpi-ftpm-dkms/dkms.conf      debian/rpi-ftpm-dkms/usr/src/rpi-ftpm-$(DKMS_VER)/dkms.conf
+	install -m 0644 kernel/rpi-ftpm-dkms/rpi_ftpm_main.c debian/rpi-ftpm-dkms/usr/src/rpi-ftpm-$(DKMS_VER)/rpi_ftpm_main.c
+	install -m 0644 include/rpi_ftpm_abi.h              debian/rpi-ftpm-dkms/usr/src/rpi-ftpm-$(DKMS_VER)/rpi_ftpm_abi.h
+	sed 's|-I$$(src)/../../include||' kernel/rpi-ftpm-dkms/Makefile > debian/rpi-ftpm-dkms/usr/src/rpi-ftpm-$(DKMS_VER)/Makefile
+	chmod 0644 debian/rpi-ftpm-dkms/usr/src/rpi-ftpm-$(DKMS_VER)/Makefile
+
+	# --- 2. Populate rpi-ftpm (EL3 BL31 images, initramfs hooks, daemon, CLI, systemd) ---
+	install -d debian/rpi-ftpm/usr/share/rpi-ftpm
+	install -m 0644 build/tfa-work/tfa-2712/build/rpi5/release/bl31.bin \
+		debian/rpi-ftpm/usr/share/rpi-ftpm/bl31-2712.bin
+	install -m 0644 build/tfa-work/tfa-up/build/rpi4/release/bl31.bin \
+		debian/rpi-ftpm/usr/share/rpi-ftpm/bl31-2711.bin
+	install -m 0644 build/tfa-work/tfa-up/build/rpi3_direct/release/bl31.bin \
+		debian/rpi-ftpm/usr/share/rpi-ftpm/bl31-2837.bin
+	install -m 0755 firmware/tfa/pack_armstub.py \
+		debian/rpi-ftpm/usr/share/rpi-ftpm/pack_armstub.py
+
+	install -d debian/rpi-ftpm/usr/share/initramfs-tools/hooks
+	install -m 0755 userspace/initramfs/hooks/rpi-ftpm \
+		debian/rpi-ftpm/usr/share/initramfs-tools/hooks/rpi-ftpm
+	install -d debian/rpi-ftpm/usr/share/initramfs-tools/scripts/init-top
+	install -m 0755 userspace/initramfs/scripts/init-top/rpi-ftpm \
+		debian/rpi-ftpm/usr/share/initramfs-tools/scripts/init-top/rpi-ftpm
+	install -d debian/rpi-ftpm/etc/modules-load.d
+	install -m 0644 userspace/initramfs/modules \
+		debian/rpi-ftpm/etc/modules-load.d/rpi-ftpm.conf
+
+	install -d debian/rpi-ftpm/usr/sbin
+	install -m 0755 userspace/rpi-ftpm-nvsyncd debian/rpi-ftpm/usr/sbin/rpi-ftpm-nvsyncd
+	install -m 0755 userspace/rpi-ftpm-ctl     debian/rpi-ftpm/usr/sbin/rpi-ftpm-ctl
+
+	install -d debian/rpi-ftpm/lib/systemd/system
+	install -m 0644 userspace/systemd/rpi-ftpm-nvsyncd.service \
+		debian/rpi-ftpm/lib/systemd/system/rpi-ftpm-nvsyncd.service
+
+	# --- 3. Populate pitpm metapackage doc dir ---
+	install -d debian/pitpm/usr/share/doc/pitpm
+
+override_dh_installsystemd:
+	dh_installsystemd --no-start

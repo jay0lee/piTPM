@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Load rpi_ftpm at init-top so /dev/tpmrm0 is ready before cryptroot / LUKS2 unlock
+
+PREREQ="udev"
+prereqs() {
+    echo "$PREREQ"
+}
+
+case "${1:-}" in
+    prereqs)
+        prereqs
+        exit 0
+        ;;
+esac
+
+modprobe -q tpm 2>/dev/null || true
+modprobe -q rpi_ftpm 2>/dev/null || true
+exit 0

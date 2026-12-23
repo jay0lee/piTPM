@@ -1,0 +1,21 @@
+[Unit]
+Description=Raspberry Pi TrustZone fTPM 2.0 Encrypted NV Persistence Daemon
+Documentation=https://github.com/raspberrypi
+DefaultDependencies=no
+After=systemd-udevd.service local-fs.target boot-firmware.mount
+RequiresMountsFor=/var/lib /boot/firmware
+Before=sysinit.target shutdown.target umount.target
+Conflicts=shutdown.target umount.target
+ConditionPathExists=/dev/rpi-ftpm-nv
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/rpi-ftpm-nvsyncd
+ExecStop=/usr/sbin/rpi-ftpm-nvsyncd --once
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=sysinit.target

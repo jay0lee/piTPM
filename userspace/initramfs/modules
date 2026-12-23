@@ -1,0 +1,2 @@
+# Load Raspberry Pi TrustZone fTPM 2.0 early in initramfs
+rpi_ftpm

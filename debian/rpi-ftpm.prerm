@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+case "${1:-}" in
+    remove|purge)
+        systemctl stop rpi-ftpm-nvsyncd.service >/dev/null 2>&1 || true
+        if [ -x /usr/sbin/rpi-ftpm-ctl ]; then
+            /usr/sbin/rpi-ftpm-ctl uncommit-boot || true
+        fi
+        ;;
+esac
+
+#DEBHELPER#
+exit 0

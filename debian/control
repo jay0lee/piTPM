@@ -1,0 +1,42 @@
+Source: rpi-ftpm
+Section: admin
+Priority: optional
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), python3
+Standards-Version: 4.6.2
+Homepage: https://github.com/jay0lee/piTPM
+Rules-Requires-Root: no
+
+Package: pitpm
+Architecture: all
+Depends: rpi-ftpm (>= ${source:Version}), ${misc:Depends}
+Description: ARM TrustZone Firmware TPM 2.0 for 64-bit Raspberry Pi OS (metapackage)
+ Top-level convenience metapackage for piTPM. Installing this package pulls in
+ the unified ARM TrustZone (EL3) Firmware TPM 2.0 firmware, encrypted NV
+ persistence daemon, early-boot initramfs hooks, and pre-compiled Linux kernel
+ modules for 64-bit Raspberry Pi OS (Pi 5 / Pi 500 / CM5, Pi 4 / Pi 400 / CM4,
+ and Pi 3 / Zero 2 W / CM3).
+
+Package: rpi-ftpm
+Architecture: arm64
+Depends: rpi-ftpm-modules-rpi | rpi-ftpm-kmod, initramfs-tools, python3, systemd, ${shlibs:Depends}, ${misc:Depends}
+Breaks: rpi-ftpm-dkms (<< 1.0.1~)
+Replaces: rpi-ftpm-dkms (<< 1.0.1~)
+Recommends: tpm2-tools
+Description: ARM TrustZone Firmware TPM 2.0 firmware and daemon for Raspberry Pi
+ Unified 64-bit ARM TrustZone (EL3) Firmware TPM 2.0 (ms-tpm-20-ref + wolfCrypt)
+ supporting Raspberry Pi 5 / CM5 / Pi 500 (BCM2712), Raspberry Pi 4 / CM4 /
+ Pi 400 (BCM2711), and Raspberry Pi 3 / Zero 2 W / CM3 (BCM2837).
+ Includes pre-OS deterministic measured boot (PCR 0/1/4/8/9), TCG2 event log,
+ early-boot initramfs integration, storage-backed A/B encrypted+HMAC NV
+ persistence daemon (rpi-ftpm-nvsyncd), and fail-safe tryboot CLI (rpi-ftpm-ctl).
+
+Package: rpi-ftpm-dkms
+Architecture: all
+Provides: rpi-ftpm-kmod
+Depends: dkms (>= 2.8), ${misc:Depends}
+Description: ARM TrustZone Firmware TPM 2.0 Linux DKMS source for Raspberry Pi
+ Optional DKMS source package for building rpi_ftpm.ko locally against custom
+ or self-compiled Raspberry Pi Linux kernels. Standard Raspberry Pi OS users
+ installing from the piTPM APT repository automatically receive pre-compiled
+ binary kernel modules via rpi-ftpm-modules-rpi without needing DKMS.

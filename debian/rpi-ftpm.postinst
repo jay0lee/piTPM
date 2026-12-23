@@ -1,0 +1,79 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+SHARE_DIR="/usr/share/rpi-ftpm"
+BOOT_DIR="/boot/firmware"
+STATE_DIR="/var/lib/rpi-ftpm"
+
+harden_boot_fstab() {
+    # Harden /boot/firmware vfat mount with fmask=0077,dmask=0077 so non-root
+    # local users cannot read armstub8-*-ftpm.bin install_seed or NV slots.
+    if [ -f /etc/fstab ] && grep -q "[[:space:]]/boot/firmware[[:space:]].*vfat" /etc/fstab; then
+        if ! grep "[[:space:]]/boot/firmware[[:space:]]" /etc/fstab | grep -q "fmask=0077"; then
+            cp -a /etc/fstab /etc/fstab.bak-rpi-ftpm 2>/dev/null || true
+            python3 - <<'PY'
+p = "/etc/fstab"
+lines = open(p).readlines()
+out = []
+for ln in lines:
+    parts = ln.split()
+    if len(parts) >= 4 and not ln.lstrip().startswith("#") and parts[1] == "/boot/firmware" and parts[2] == "vfat":
+        opts = [o for o in parts[3].split(",") if not o.startswith(("umask=", "fmask=", "dmask="))]
+        opts.extend(["fmask=0077", "dmask=0077"])
+        parts[3] = ",".join(opts)
+        ln = "\t".join(parts) + "\n"
+    out.append(ln)
+open(p, "w").writelines(out)
+PY
+            mount -o remount /boot/firmware 2>/dev/null || true
+        fi
+    fi
+}
+
+case "${1:-}" in
+    configure)
+        mkdir -p "${STATE_DIR}"
+        chmod 0700 "${STATE_DIR}"
+        harden_boot_fstab
+
+        if [ -d "${BOOT_DIR}" ]; then
+            # Generate/preserve single shared 256-bit install_seed across upgrades
+            SEED_FILE="${STATE_DIR}/install_seed.hex"
+            if [ ! -f "${SEED_FILE}" ]; then
+                python3 -c 'import secrets; print(secrets.token_hex(32))' > "${SEED_FILE}.tmp"
+                chmod 0600 "${SEED_FILE}.tmp"
+                mv "${SEED_FILE}.tmp" "${SEED_FILE}"
+            fi
+            SEED_HEX="$(tr -d ' \n\r' < "${SEED_FILE}")"
+
+            for soc in 2712 2711 2837; do
+                DST="${BOOT_DIR}/armstub8-${soc}-ftpm.bin"
+                python3 "${SHARE_DIR}/pack_armstub.py" \
+                    --bl31 "${SHARE_DIR}/bl31-${soc}.bin" \
+                    --out "${DST}" \
+                    --preserve-from "${DST}" \
+                    --seed-hex "${SEED_HEX}"
+            done
+        fi
+
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable rpi-ftpm-nvsyncd.service >/dev/null 2>&1 || true
+        if [ -e /dev/rpi-ftpm-nv ]; then
+            systemctl restart rpi-ftpm-nvsyncd.service >/dev/null 2>&1 || true
+        fi
+        if command -v update-initramfs >/dev/null 2>&1; then
+            update-initramfs -u -k all || true
+        fi
+
+        if [ "${RPI_FTPM_NO_AUTO_COMMIT:-0}" = "1" ]; then
+            echo "rpi-ftpm: Installed in staged mode (RPI_FTPM_NO_AUTO_COMMIT=1; config.txt untouched)."
+            echo "          Test safely via: sudo rpi-ftpm-ctl stage-tryboot && sudo reboot '0 tryboot'"
+        else
+            /usr/sbin/rpi-ftpm-ctl commit-boot || true
+        fi
+        ;;
+esac
+
+#DEBHELPER#
+exit 0

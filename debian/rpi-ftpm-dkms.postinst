@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+DKMS_NAME="rpi-ftpm"
+DKMS_VER="1.0.1"
+
+case "${1:-}" in
+    configure)
+        if ! dkms status -m "${DKMS_NAME}" -v "${DKMS_VER}" 2>/dev/null | grep -q "${DKMS_VER}"; then
+            dkms add -m "${DKMS_NAME}" -v "${DKMS_VER}"
+        fi
+        for kdir in /lib/modules/*/build; do
+            [ -d "${kdir}" ] || continue
+            kver="$(basename "$(dirname "${kdir}")")"
+            echo "rpi-ftpm-dkms: Building & installing for kernel ${kver}..."
+            dkms build   -m "${DKMS_NAME}" -v "${DKMS_VER}" -k "${kver}"
+            dkms install -m "${DKMS_NAME}" -v "${DKMS_VER}" -k "${kver}" --force
+        done
+        if command -v update-initramfs >/dev/null 2>&1; then
+            update-initramfs -u -k all || true
+        fi
+        ;;
+esac
+
+#DEBHELPER#
+exit 0

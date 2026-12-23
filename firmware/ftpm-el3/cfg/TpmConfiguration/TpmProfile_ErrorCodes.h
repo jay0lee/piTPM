@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: BSD-2-Clause */
+#ifndef _TPMPROFILE_ERRORCODES_H
+#define _TPMPROFILE_ERRORCODES_H
+
+#define FATAL_ERROR_ALLOCATION       (1)
+#define FATAL_ERROR_DIVIDE_ZERO      (2)
+#define FATAL_ERROR_INTERNAL         (3)
+#define FATAL_ERROR_PARAMETER        (4)
+#define FATAL_ERROR_ENTROPY          (5)
+#define FATAL_ERROR_SELF_TEST        (6)
+#define FATAL_ERROR_CRYPTO           (7)
+#define FATAL_ERROR_NV_UNRECOVERABLE (8)
+#define FATAL_ERROR_REMANUFACTURED   (9)
+#define FATAL_ERROR_DRBG             (10)
+#define FATAL_ERROR_MOVE_SIZE        (11)
+#define FATAL_ERROR_COUNTER_OVERFLOW (12)
+#define FATAL_ERROR_SUBTRACT         (13)
+#define FATAL_ERROR_MATHLIBRARY      (14)
+#define FATAL_ERROR_RESERVED_START   (15)
+#define FATAL_ERROR_RESERVED_END     (499)
+#define FATAL_ERROR_ASSERT           (500)
+#define FATAL_ERROR_PLATFORM         (600)
+#define FATAL_ERROR_FORCED           (1000)
+
+#endif /* _TPMPROFILE_ERRORCODES_H */

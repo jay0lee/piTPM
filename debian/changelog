@@ -1,0 +1,19 @@
+rpi-ftpm (1.0.1-1) trixie; urgency=medium
+
+  * Add pre-built per-kernel binary module support (rpi-ftpm-modules-rpi /
+    rpi-ftpm-kmod) alongside optional DKMS fallback and top-level pitpm
+    metapackage for zero-compiler APT repository installations.
+  * Harden EL3 CRB buffer scrubbing, increase per-CPU EL3 stacks to 52 KB,
+    and isolate cold-boot hardware TRNG harvesting with a forward-secret
+    EL3 AES-256-CTR + HMAC-SHA256 DRBG.
+
+ -- Jay Lee <jay0lee@users.noreply.github.com>  Wed, 23 Dec 2026 18:00:00 -0500
+
+rpi-ftpm (1.0.0-1) trixie; urgency=medium
+
+  * Initial unified ARM TrustZone EL3 Firmware TPM 2.0 release for 64-bit
+    Raspberry Pi OS (BCM2712 Pi 5, BCM2711 Pi 4, BCM2837 Pi 3 / Zero 2 W)
+    with deterministic measured boot, TCG2 event log, initramfs LUKS2 hooks,
+    and crash-safe A/B encrypted storage NV persistence.
+
+ -- pi5tpm Contributors <root@localhost>  Wed, 23 Dec 2026 15:30:00 -0500

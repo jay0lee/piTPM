@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-2.0-only OR BSD-3-Clause
+/*
+ * Reference DeviceTree overlay for BCM2711 (Pi 4 / CM4 / Pi 400).
+ * Note: EL3 BL31 automatically injects these identical nodes + /psci into the
+ * live FDT at boot via libfdt.
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2711";
+
+	fragment@0 {
+		target = <&rmem>;
+		__overlay__ {
+			#address-cells = <2>;
+			#size-cells = <1>;
+
+			atf@0 {
+				reg = <0x0 0x00000000 0x000d0000>;
+				no-map;
+			};
+
+			ftpm_crb: ftpm_crb@d0000 {
+				reg = <0x0 0x000d0000 0x00010000>;
+				no-map;
+			};
+
+			ftpm_nvsync: ftpm_nvsync@e0000 {
+				reg = <0x0 0x000e0000 0x00010000>;
+				no-map;
+			};
+
+			ftpm_eventlog: ftpm_eventlog@f0000 {
+				reg = <0x0 0x000f0000 0x00010000>;
+				no-map;
+			};
+		};
+	};
+
+	fragment@1 {
+		target-path = "/";
+		__overlay__ {
+			#address-cells = <2>;
+			#size-cells = <1>;
+
+			ftpm@d0000 {
+				compatible = "raspberrypi,ftpm-crb";
+				reg = <0x0 0x000d0000 0x00010000>,
+				      <0x0 0x000e0000 0x00010000>;
+				reg-names = "crb", "nvsync";
+				memory-region = <&ftpm_eventlog>;
+				smc-func-id = <0x82000001>;
+				rpi,soc-id = <0x2711>;
+				powered-while-suspended;
+				status = "okay";
+			};
+		};
+	};
+};

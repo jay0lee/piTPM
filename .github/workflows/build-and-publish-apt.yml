@@ -1,0 +1,244 @@
+name: Build & Publish piTPM APT Repository
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  schedule:
+    # Poll archive.raspberrypi.com/debian every 6 hours for new Raspberry Pi OS kernel releases
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: 'Force rebuild even if Raspberry Pi OS kernel versions have not changed'
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: build-and-publish-apt
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Build ARM64 Firmware, Kernel Modules & Signed APT Repo
+    # Pinned to ubuntu-24.04-arm (native aarch64):
+    #   - Ships glibc 2.39 (<= 2.41 on Raspberry Pi OS Trixie; ABI gate below enforces <= GLIBC_2.36 for Bookworm + Trixie).
+    #   - Pre-installs both gcc-14 (14.2.0, required by Trixie 6.18+rpt linux-headers) and
+    #     gcc-12 (12.4.0, required by Bookworm 6.12+rpt linux-headers), unlike ubuntu-26.04-arm.
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - name: Checkout piTPM source (SHA-1 & SHA-256 Git compatible)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          git clone --no-checkout "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git checkout --force "${GITHUB_SHA}"
+
+      - name: Check Raspberry Pi OS kernel archive (trixie & bookworm)
+        id: resolve
+        run: |
+          FORCE_ARGS=""
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "${{ inputs.force_rebuild }}" = "true" ]; then
+            FORCE_ARGS="--force"
+          fi
+          python3 scripts/ci/resolve_rpi_kernels.py \
+            --repo-root . \
+            --check-remote-url "https://jay0lee.github.io/piTPM/build-state.json" \
+            ${FORCE_ARGS} \
+            --out build/kernel-manifest.json
+
+      - name: Install native ARM64 build & APT repository toolchains
+        if: steps.resolve.outputs.needs_build == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            apt-utils \
+            bc \
+            bison \
+            build-essential \
+            ca-certificates \
+            curl \
+            debhelper \
+            device-tree-compiler \
+            dpkg-dev \
+            dwarves \
+            fakeroot \
+            flex \
+            gcc-12 \
+            gcc-14 \
+            git \
+            gnupg \
+            kmod \
+            libelf-dev \
+            libssl-dev \
+            pkg-config \
+            python3 \
+            rsync \
+            xz-utils \
+            zstd
+          aarch64-linux-gnu-gcc-14 --version
+          aarch64-linux-gnu-gcc-12 --version
+
+      - name: Cache upstream TF-A, ms-tpm-20-ref & wolfSSL sources
+        if: steps.resolve.outputs.needs_build == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/pi5tpm-src
+          key: pi5tpm-upstream-src-v1-${{ hashFiles('scripts/fetch-sources.sh') }}
+
+      - name: Build EL3 TrustZone Firmware, Run Unit Tests & Package Universal .debs
+        if: steps.resolve.outputs.needs_build == 'true'
+        env:
+          SRC_ROOT: ${{ runner.temp }}/pi5tpm-src
+          CC: aarch64-linux-gnu-gcc-14
+        run: |
+          ./scripts/build-pi.sh
+
+      - name: Verify Userspace Binary glibc ABI Compatibility (Bookworm >= 2.36 & Trixie >= 2.41)
+        if: steps.resolve.outputs.needs_build == 'true'
+        run: |
+          python3 - <<'PY'
+          import glob, os, re, subprocess, tempfile
+
+          debs = glob.glob("dist/rpi-ftpm_*_arm64.deb")
+          assert len(debs) == 1, f"Expected 1 rpi-ftpm arm64 deb, found {debs}"
+          with tempfile.TemporaryDirectory() as tmp:
+              subprocess.run(["dpkg-deb", "-x", debs[0], tmp], check=True)
+              for rel in ("usr/sbin/rpi-ftpm-nvsyncd", "usr/sbin/rpi-ftpm-ctl"):
+                  path = os.path.join(tmp, rel)
+                  out = subprocess.check_output(["objdump", "-T", path], text=True)
+                  vers = sorted(set(re.findall(r"GLIBC_(\d+)\.(\d+)", out)), key=lambda x: (int(x[0]), int(x[1])))
+                  max_ver = (int(vers[-1][0]), int(vers[-1][1])) if vers else (0, 0)
+                  print(f"[abi] {rel}: max GLIBC={'%d.%d' % max_ver}")
+                  if max_ver > (2, 36):
+                      raise SystemExit(f"FATAL: {rel} requires GLIBC_{max_ver[0]}.{max_ver[1]} (> 2.36 Bookworm baseline)!")
+          PY
+
+      - name: Build Pre-Compiled Kernel Modules for Trixie & Bookworm (rpi-v8 & rpi-2712)
+        if: steps.resolve.outputs.needs_build == 'true'
+        run: |
+          python3 scripts/ci/build_prebuilt_kmods.py \
+            --manifest build/kernel-manifest.json \
+            --repo-root . \
+            --cache-dir "${RUNNER_TEMP}/rpi-debs" \
+            --out-dir dist/suites
+
+      - name: Fetch Previous gh-pages Pool & Assemble GPG-Signed APT Repository
+        if: steps.resolve.outputs.needs_build == 'true'
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "${APT_GPG_PRIVATE_KEY}" ]; then
+            echo "FATAL: APT_GPG_PRIVATE_KEY secret is not configured!" >&2
+            exit 1
+          fi
+          PREV_DIR="${RUNNER_TEMP}/prev-gh-pages"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git clone --depth=1 --branch gh-pages \
+              "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+              "${PREV_DIR}"
+          fi
+          ./scripts/ci/build_apt_repo.sh \
+            build/kernel-manifest.json \
+            dist \
+            dist/suites \
+            "${RUNNER_TEMP}/apt-repo" \
+            "${PREV_DIR}"
+
+      - name: Verify Signed APT Repository Integrity (gpgv + SHA256 Pool Audit)
+        if: steps.resolve.outputs.needs_build == 'true'
+        run: |
+          REPO_DIR="${RUNNER_TEMP}/apt-repo"
+          for suite in trixie bookworm; do
+            gpgv --keyring "${PWD}/keyring/pitpm-archive-keyring.gpg" \
+              "${REPO_DIR}/dists/${suite}/InRelease"
+            gpgv --keyring "${PWD}/keyring/pitpm-archive-keyring.gpg" \
+              "${REPO_DIR}/dists/${suite}/Release.gpg" \
+              "${REPO_DIR}/dists/${suite}/Release"
+          done
+          python3 - "${REPO_DIR}" <<'PY'
+          import hashlib, os, sys
+
+          repo = sys.argv[1]
+          checked = 0
+          for suite in ("trixie", "bookworm"):
+              for arch in ("binary-arm64", "binary-all"):
+                  pkg_idx = os.path.join(repo, "dists", suite, "main", arch, "Packages")
+                  raw = open(pkg_idx, encoding="utf-8").read()
+                  for block in raw.split("\n\n"):
+                      if not block.strip():
+                          continue
+                      fields = {}
+                      for line in block.splitlines():
+                          if ":" in line and line[0] not in (" ", "\t"):
+                              k, v = line.split(":", 1)
+                              fields[k.strip()] = v.strip()
+                      rel = fields["Filename"]
+                      fp = os.path.join(repo, rel)
+                      assert os.path.isfile(fp), f"Missing pool file: {fp}"
+                      h = hashlib.sha256(open(fp, "rb").read()).hexdigest()
+                      assert h == fields["SHA256"], f"SHA256 mismatch for {rel}: {h} != {fields['SHA256']}"
+                      checked += 1
+          print(f"[verify] Verified {checked} APT index entries and GPG signatures across trixie & bookworm.")
+          PY
+
+      - name: Publish APT Repository to gh-pages Branch
+        if: steps.resolve.outputs.needs_build == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OBJ_FMT="$(git rev-parse --show-object-format)"
+          pushd "${RUNNER_TEMP}/apt-repo" >/dev/null
+          git init -b gh-pages --object-format="${OBJ_FMT}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish piTPM APT repo (${{ steps.resolve.outputs.pitpm_version }}, ${GITHUB_SHA::7}, fp=${{ steps.resolve.outputs.fingerprint }})"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages:gh-pages
+          popd >/dev/null
+
+      - name: Publish / Update GitHub Release Assets
+        if: steps.resolve.outputs.needs_build == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.resolve.outputs.pitpm_version }}"
+          RELEASE_DIR="${RUNNER_TEMP}/release-assets"
+          mkdir -p "${RELEASE_DIR}"
+          for f in dist/*.deb dist/suites/trixie/*.deb dist/suites/bookworm/*.deb; do
+            [ -f "$f" ] || continue
+            base="$(basename "$f" | tr '+~' '--')"
+            cp -f "$f" "${RELEASE_DIR}/${base}"
+          done
+          NOTES="$(python3 - build/kernel-manifest.json <<'PY'
+          import json, sys
+          m = json.loads(open(sys.argv[1]).read())
+          t_v8 = m["suites"]["trixie"]["flavours"]["v8"]["kver"]
+          t_p5 = m["suites"]["trixie"]["flavours"]["2712"]["kver"]
+          b_v8 = m["suites"]["bookworm"]["flavours"]["v8"]["kver"]
+          b_p5 = m["suites"]["bookworm"]["flavours"]["2712"]["kver"]
+          print(f"Pre-compiled ARM64 TrustZone fTPM 2.0 packages (`piTPM {m['pitpm_version']}`).\n")
+          print("### Quick Install via Official APT Repository")
+          print("```bash\ncurl -fsSL https://jay0lee.github.io/piTPM/install.sh | sudo sh\n```\n")
+          print("### Pre-Compiled Kernel Coverage")
+          print(f"- **Raspberry Pi OS Trixie (Debian 13):** `{t_v8}` & `{t_p5}`")
+          print(f"- **Raspberry Pi OS Bookworm (Debian 12):** `{b_v8}` & `{b_p5}`")
+          PY
+          )"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${RELEASE_DIR}"/*.deb --clobber
+            gh release edit "${TAG}" --notes "${NOTES}"
+          else
+            gh release create "${TAG}" "${RELEASE_DIR}"/*.deb \
+              --title "piTPM ${TAG}" \
+              --notes "${NOTES}"
+          fi
