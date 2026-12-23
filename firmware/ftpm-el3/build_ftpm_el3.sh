@@ -31,6 +31,8 @@ build_variant() {
         "-mcpu=${mcpu}"
         -mgeneral-regs-only
         -mstrict-align
+        -U_FORTIFY_SOURCE
+        -D_FORTIFY_SOURCE=0
         -fno-stack-protector
         -fno-pic
         -fno-pie

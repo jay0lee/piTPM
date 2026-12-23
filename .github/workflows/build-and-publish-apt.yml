@@ -89,7 +89,7 @@ jobs:
 
       - name: Cache upstream TF-A, ms-tpm-20-ref & wolfSSL sources
         if: steps.resolve.outputs.needs_build == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/pi5tpm-src
           key: pi5tpm-upstream-src-v1-${{ hashFiles('scripts/fetch-sources.sh') }}
