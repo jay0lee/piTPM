@@ -1,6 +1,14 @@
 # piTPM — ARM TrustZone Firmware TPM 2.0 for Raspberry Pi
 
-Standards-compliant **TPM 2.0 device (`/dev/tpm0` & `/dev/tpmrm0`)** for 64-bit Raspberry Pi OS built purely on existing onboard ARM TrustZone (`EL3`) hardware and encrypted SD/USB/NVMe storage persistence — **zero extra hardware, zero UEFI replacement, zero SPI EEPROM modifications, and zero OTP fuse writes**.
+Standards-compliant **TPM 2.0 interface (`/dev/tpm0` & `/dev/tpmrm0`)** for 64-bit Raspberry Pi OS built using onboard ARM TrustZone (`EL3`) firmware isolation and SD/USB/NVMe storage persistence — requiring **zero extra hardware, zero UEFI replacement, zero SPI EEPROM modifications, and zero OTP fuse writes**.
+
+> [!CAUTION]
+> **`piTPM` IS NOT A REAL HARDWARE TPM AND IS NOT CONSIDERED SECURE.**
+>
+> Due to fundamental hardware limitations of Raspberry Pi SoCs (`BCM2837`, `BCM2711`, `BCM2712`), **do NOT rely on `piTPM` to protect high-value secrets, production LUKS full-disk encryption against physical device theft, or environments where `root` or physical access is untrusted:**
+> - **No Hardware Secure Enclave or Isolated Crypto Co-Processor:** `EL3` firmware executes on the main ARM cores and stores runtime state in off-chip LPDDR SDRAM (reserved from Linux as `MT_SECURE` / `no-map`, but not hardware-bus-encrypted against physical probing).
+> - **Mutable External Boot Media:** On a standard Raspberry Pi without permanently fused OTP Signed Boot, `armstub8-*-ftpm.bin` is loaded from the unencrypted `/boot/firmware` FAT32 partition. Anyone with physical access to the SD/USB/NVMe drive (or `root` access on the running OS) can replace `armstub` with a modified `EL3` binary to extract keys on the next boot, or read the local sealing inputs to decrypt NV state offline.
+> - **Need Real Hardware Security?** Attach a discrete SPI/I2C hardware TPM 2.0 module (such as an **Infineon OPTIGA SLB 9670 / SLB 9672** HAT) instead. See **[Security Comparison: Real Hardware TPM vs. `piTPM` vs. Keys on Disk](#security-comparison-real-hardware-tpm-vs-pitpm-vs-keys-on-disk)** below for a full breakdown.
 
 ## Supported Raspberry Pi Models (Single Universal Install)
 
@@ -10,9 +18,29 @@ Standards-compliant **TPM 2.0 device (`/dev/tpm0` & `/dev/tpmrm0`)** for 64-bit 
 | **BCM2711** | `armstub8-2711-ftpm.bin` | `rpi-v8` (4K) | Raspberry Pi 4 Model B, Pi 400, Compute Module 4 (CM4 / CM4S) |
 | **BCM2837** | `armstub8-2837-ftpm.bin` | `rpi-v8` (4K) | Raspberry Pi 3B / 3B+ / 3A+, Pi Zero 2 W, CM3 / CM3+, Pi 2 v1.2 |
 
+## Security Comparison: Real Hardware TPM vs. `piTPM` vs. Keys on Disk
+
+While `piTPM` cannot provide hardware-grade tamper or theft resistance, it still provides meaningful operational and process-isolation benefits compared to leaving raw `.pem`/`.key` private keys on the Linux filesystem, and enables full TPM 2.0 software workflows without buying add-on HATs.
+
+| Capability / Threat Scenario | Discrete Hardware TPM 2.0 (e.g., OPTIGA SLB 9670/9672) | `piTPM` (ARM TrustZone `EL3` + Storage NV) | Plaintext Private Keys on Disk (e.g., `/etc/ssl/*.key`) |
+| :--- | :--- | :--- | :--- |
+| **Hardware Cost & GPIO Usage** | ~15–40 USD add-on HAT; occupies SPI/GPIO pins | **None; uses zero GPIO pins** | None; uses zero GPIO pins |
+| **TPM 2.0 Software Compatibility** (`tpm2-tools`, `tpm2-tss`, OpenSSL 3 `tpm2`, PKCS#11, `clevis`, `systemd-cryptenroll`, Measured Boot PCRs) | **Full** | **Full** | **None** |
+| **Where Private Keys Exist at Runtime** | Dedicated tamper-resistant security chip | ARM `EL3` Secure RAM (`MT_SECURE`, unmapped from Linux `EL1`/`EL0`) | Normal Linux process memory (`nginx`, `openssl`, Python, etc.) |
+| **Compromised App / Memory Disclosure Bug** (e.g., Heartbleed-style heap leak, core dump, `/proc/<pid>/mem`, container escape as non-root) | **Protected** — app can request signatures via `/dev/tpmrm0` but never holds key bytes | **Protected** — app only holds an encrypted TSS2 key handle; raw private scalars never enter `EL0`/`EL1` RAM | **Compromised** — raw private key is directly readable in process memory and key files |
+| **Accidental Exfiltration via Backups, `scp`, Logs, or Git** | **Protected** — keys are hardware-bound and non-exportable | **Protected** — TSS2 key files are encrypted under the `EL3` Storage Hierarchy; copying `/etc/ssl/*.key` to another machine yields nothing usable | **Compromised** — copying the `.key` file immediately clones the private key |
+| **Compromised `root` User (`EL1`) on the Running Pi** | **Protected against key export** — `root` can ask the TPM to sign while on the box, but **cannot** extract the private key to use elsewhere | **NOT Protected** — although `/dev/mem` cannot read live `EL3` RAM, `root` can read `/var/lib/rpi-ftpm/install.seed` + board serial + NV files to decrypt NV state offline, or replace `/boot/firmware/armstub8-*-ftpm.bin` | **NOT Protected** — `root` runs `cat /path/to/private.key` and immediately steals the key |
+| **Physical Theft of SD Card / USB / NVMe Only** (Raspberry Pi board stays behind) | **Protected** — TPM keys remain inside the physical chip soldered to the HAT | **Weak / Partial** — NV files are encrypted with a key derived from the board's OTP Serial/Revision (+ Pi 5 OTP key if provisioned), raising the bar above plaintext files, *unless* the attacker already knows the 32-bit serial | **Compromised** — mounting the SD card on any laptop exposes all plaintext `.key` files |
+| **Physical Theft of the Entire Raspberry Pi** (Board + SD/NVMe stolen together) | **Protected** (when paired with PIN/PCR policies & encrypted root; hardened against chip decapping) | **NOT Protected** — attacker has both the board and unencrypted `/boot/firmware`, and can swap `armstub8-*-ftpm.bin` with a custom `EL3` key-dumper on next boot (unless OTP Signed Boot is permanently fused) | **Compromised** — attacker reads the unencrypted filesystem directly |
+| **Hardware Tamper / Side-Channel Resistance** | Common Criteria / FIPS certified silicon anti-tamper & bus protections | **None** — consumer SoC & unencrypted external LPDDR bus | **None** |
+
+### When Should You Use `piTPM`?
+- **Good Fit:** Developing, CI-testing, and prototyping TPM 2.0 / Measured Boot / Attestation / OpenSSL 3 provider / PKCS#11 / `clevis` / `systemd-cryptenroll` workflows on stock Raspberry Pis; homelabs where physical access is trusted; keeping TLS/SSH/VPN private keys out of application process memory and backups.
+- **Wrong Fit (Buy a Hardware TPM Instead):** Unattended edge deployments exposed to physical tampering or theft; compliance regimes requiring a FIPS 140-2/3 or TCG-certified hardware Root of Trust; defending persistent secrets against a malicious local `root` attacker.
+
 ## Quick Install (APT Repository — Recommended)
 
-Pre-compiled packages are built automatically every 6 hours against the latest **Raspberry Pi OS Trixie (Debian 13)** and **Bookworm (Debian 12)** kernels (`rpi-v8` and `rpi-2712`), so `sudo apt upgrade` keeps your kernel module seamlessly in sync with Raspberry Pi OS kernel updates without compiling on-device:
+Pre-compiled packages are built automatically every 6 hours against the latest **Raspberry Pi OS Trixie (Debian 13)** and **Bookworm (Debian 12)** kernels (`rpi-v8` and `rpi-2712`), so `sudo apt upgrade` keeps your kernel module in sync with Raspberry Pi OS kernel updates without compiling on-device:
 
 ```bash
 curl -fsSL https://jay0lee.github.io/piTPM/install.sh | sudo sh
@@ -68,17 +96,13 @@ sudo rpi-ftpm-ctl status
 sudo rpi-ftpm-ctl commit-boot
 ```
 
-## Architecture & Security Highlights
+## Technical Architecture
 
-- **Microsoft TCG TPM 2.0 Reference Engine (`ms-tpm-20-ref` Rev 1.83) + `wolfCrypt`** executing in isolated `EL3` Secure RAM (`0x00000000–0x000CEFFF`, `MT_SECURE`, `no-map` + `iomem_resource` reserved in Linux).
+- **Microsoft TCG TPM 2.0 Reference Engine (`ms-tpm-20-ref` Rev 1.83) + `wolfCrypt`** executing in ARM TrustZone `EL3` Secure RAM (`0x00000000–0x000CEFFF`, `MT_SECURE`, `no-map` + `iomem_resource` reserved in Linux).
 - **Hardware TRNG + Forward-Secret `EL3` DRBG:** Harvests 4,096 bits from Broadcom hardware TRNG at cold boot (`iproc-rng200` on Pi 4/5, `bcm2835-rng` on Pi 3/Zero 2 W) into a Fast-Key-Erasure AES-256-CTR + HMAC-SHA256 DRBG with continuous non-secure entropy mixing.
-- **Crash-Safe A/B Encrypted NV Persistence:** Monotonic-generation dual-slot (`A`/`B`) AES-256-CTR + HMAC-SHA256 storage persistence (`/boot/firmware/rpi-ftpm.nv.{a,b}` + `/var/lib/rpi-ftpm/nv.slot.{a,b}`) sealed via HKDF-SHA256 over Board Serial + OTP Revision + `0600` Installation Secret + optional Pi 5 `rpifwcrypto` OTP key (`0x00030092`).
+- **Crash-Safe A/B Encrypted NV Persistence:** Monotonic-generation dual-slot (`A`/`B`) AES-256-CTR + HMAC-SHA256 storage persistence (`/boot/firmware/rpi-ftpm.nv.{a,b}` + `/var/lib/rpi-ftpm/nv.slot.{a,b}`) derived via HKDF-SHA256 over Board Serial + OTP Revision + `0600` Installation Secret + optional Pi 5 `rpifwcrypto` OTP key (`0x00030092`).
 - **Pre-OS Deterministic Measured Boot & TCG2 Event Log:** Measures `BL31` (`PCR 0`), canonicalized FDT (`PCR 1`), PE/COFF Linux `Image` (`PCR 4`), `cmdline.txt` (`PCR 8`), and `initramfs` (`PCR 9`) prior to kernel entry, exposing `/sys/kernel/security/tpm0/binary_bios_measurements` to Linux.
-- **Early `initramfs` Readiness:** Preloads sealed NV slots inside `armstub` before Linux starts and loads `rpi_ftpm.ko` in `initramfs` `init-top`, supporting LUKS2 root-unlock (`systemd-cryptenroll --tpm2-device=auto` / `clevis-luks-tpm2`).
-
-### Threat Model Note
-
-Raspberry Pi SoCs boot from unencrypted external storage unless Raspberry Pi Signed Boot is provisioned, and off-chip LPDDR SDRAM is not bus-encrypted against physical interposers. `piTPM` enforces full `EL1`/`EL0` OS memory isolation (keys never leave `EL3` Secure RAM in plaintext) and provides complete TPM 2.0 functionality for Linux ecosystems (`tpm2-tools`, `tpm2-tss`, OpenSSL 3 `tpm2` provider, `clevis`, `systemd-cryptenroll`, `strongSwan`, PKCS#11), while recognizing that an attacker with physical hardware access to the boot media and board can compromise platform trust unless combined with signed boot.
+- **Early `initramfs` Readiness:** Preloads NV slots inside `armstub` before Linux starts and loads `rpi_ftpm.ko` in `initramfs` `init-top`.
 
 ## Building From Source Natively on ARM64
 
@@ -91,7 +115,7 @@ Produces universal packages in `dist/`:
 - `rpi-ftpm_<ver>_arm64.deb`
 - `rpi-ftpm-dkms_<ver>_all.deb`
 
-To run the full 9-suite conformance, ecosystem, SMP stress, and key-isolation red-team validation suite on a booted Raspberry Pi:
+To run the full 9-suite conformance, ecosystem, SMP stress, and userspace key-isolation validation suite on a booted Raspberry Pi:
 
 ```bash
 sudo ./tests/run_rigorous_validation.sh

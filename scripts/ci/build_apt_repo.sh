@@ -196,11 +196,17 @@ page = f"""<!DOCTYPE html>
     table {{ border-collapse: collapse; width: 100%; margin: 1rem 0; }}
     th, td {{ border: 1px solid #d0d7de; padding: 0.55rem 0.75rem; text-align: left; }}
     th {{ background: #f6f8fa; }}
+    .caution {{ background: #ffebe9; border-left: 5px solid #cf222e; padding: 0.9rem 1.1rem; border-radius: 6px; margin: 1.25rem 0; }}
+    .caution strong {{ color: #a40e26; }}
   </style>
 </head>
 <body>
   <h1>piTPM Debian / Raspberry Pi OS APT Repository</h1>
-  <p>Official GPG-signed APT repository for <a href="https://github.com/jay0lee/piTPM"><strong>piTPM</strong></a> — unified 64-bit ARM TrustZone (<code>EL3</code>) Firmware TPM 2.0 for Raspberry Pi 5 / Pi 500 / CM5, Pi 4 / Pi 400 / CM4, and Pi 3 / Zero 2 W / CM3.</p>
+  <p>Official GPG-signed APT repository for <a href="https://github.com/jay0lee/piTPM"><strong>piTPM</strong></a> — unified 64-bit ARM TrustZone (<code>EL3</code>) Firmware TPM 2.0 interface for Raspberry Pi 5 / Pi 500 / CM5, Pi 4 / Pi 400 / CM4, and Pi 3 / Zero 2 W / CM3.</p>
+
+  <div class="caution">
+    <strong>Security Warning — Not a Real Hardware TPM:</strong> <code>piTPM</code> is <strong>NOT</strong> a discrete hardware TPM and is <strong>NOT considered cryptographically secure</strong> against physical access, SD/NVMe tampering, or local <code>root</code> attackers (Raspberry Pi SoCs lack a hardware Secure Enclave and boot <code>EL3</code> firmware from unencrypted storage by default). If you need real hardware tamper or theft protection, use a discrete SPI/I2C TPM 2.0 HAT (e.g., Infineon OPTIGA SLB 9670/9672). See the <a href="https://github.com/jay0lee/piTPM#security-comparison-real-hardware-tpm-vs-pitpm-vs-keys-on-disk">full comparison of Real TPM vs. piTPM vs. Keys on Disk</a>.
+  </div>
 
   <h2>Quick Install</h2>
   <pre><code>curl -fsSL https://jay0lee.github.io/piTPM/install.sh | sudo sh</code></pre>
