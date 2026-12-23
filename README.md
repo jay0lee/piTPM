@@ -123,6 +123,34 @@ To run the 9-suite conformance, ecosystem, SMP stress, and userspace key-isolati
 sudo ./tests/run_rigorous_validation.sh
 ```
 
+## Why Are TPMs Awesome?
+
+TPMs earned an understandably rough reputation among PC enthusiasts. Between [Windows 11's hardware upgrade mandate](https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-recommendations), early industry proposals around media DRM, and fears that vendors might use remote attestation to lock owners out of their own computers, many hobbyists came to view a TPM as a tool that works *against* the device owner rather than *for* them.
+
+On Linux, that dynamic flips completely: **you** own the TPM hierarchies, **you** write the policies, nothing phones home, and nothing restricts what kernel or operating system you boot. Treated as an open cryptographic building block under your own control, a TPM 2.0 device solves real security problems that plain software keys on a filesystem simply cannot:
+
+- **Use Private Keys Without Ever Holding Them:** A web server using the [OpenSSL 3 `tpm2` provider](https://github.com/tpm2-software/tpm2-openssl), an [OpenSSH client](https://www.openssh.com/) using [`tpm2-pkcs11`](https://github.com/tpm2-software/tpm2-pkcs11), an [mTLS workload](https://smallstep.com/docs/step-ca/), or an IPsec VPN via [strongSwan](https://www.strongswan.org/) can authenticate by asking `/dev/tpmrm0` to sign a challenge without ever loading raw key bytes into process RAM. If an application vulnerability leaks heap memory or an attacker steals a full filesystem backup, your device identity cannot be cloned onto another machine.
+- **Unattended Yet Tamper-Aware Disk Unlocking:** Tools like [`systemd-cryptenroll`](https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html) and [`clevis`](https://github.com/latchset/clevis) let a headless server unlock its [LUKS2](https://gitlab.com/cryptsetup/cryptsetup) root filesystem automatically at boot *only* when the Platform Configuration Registers prove the expected firmware, kernel, command line, and `initramfs` have not been altered.
+- **Short Human PINs That Resist Offline Brute Force:** A 6-digit passphrase protecting a raw disk key file can be cracked in milliseconds on a modern GPU. Inside a hardware TPM, the Dictionary Attack lockout counter halts further attempts after a handful of wrong guesses, making a short, memorable boot or key PIN genuinely resilient.
+- **Cryptographic Proof of What Actually Booted:** Measured Boot records a SHA-256 chain of every boot component into hardware PCRs before handing control to the next stage. Using `TPM2_Quote`, a remote node on your network or [Tailscale](https://tailscale.com/) tailnet can cryptographically prove it booted a clean kernel and `initramfs` before receiving production secrets.
+- **Hardware Entropy Mixing:** Even when you do not seal keys, exposing `/dev/hwrng` and `TPM2_GetRandom` provides an independent entropy source to seed the Linux kernel CSPRNG early in boot.
+
+## What Raspberry Pi Needs for True Secure Built-In TPM
+
+Because [Raspberry Pi](https://www.raspberrypi.com/) designs its own boot firmware and co-designs silicon like RP1 alongside Broadcom SoCs, closing the security gaps documented above is achievable — partially in firmware on existing [Raspberry Pi 5](https://www.raspberrypi.com/products/raspberry-pi-5/) hardware, and fully in silicon on a future Raspberry Pi SoC.
+
+### 1. Firmware Additions Possible Today on Raspberry Pi 5
+
+- **Boot-Latched or `EL3`-Exclusive `rpifwcrypto` Key Derivation in VideoCore VII:** Raspberry Pi 5 already includes per-device OTP key slots and the [`rpifwcrypto`](https://github.com/raspberrypi/rpi-eeprom) mailbox service in SPI EEPROM firmware. However, Non-Secure Linux `EL1` `root` can currently invoke the exact same VideoCore mailbox channel as Secure World `EL3`, allowing a compromised `root` user to re-derive any mailbox-based storage key. Adding a dedicated fTPM key-derivation mailbox call that either checks Secure AXI bus attributes — `AxPROT[1] == 0` — or permanently latches shut until hardware reset once `armstub` calls `LOCK_FTPM_SEED` before dropping to `EL2` would prevent Linux `root` from extracting the TPM storage root key.
+- **First-Class Signed `armstub` Enforcement Paired with Measured Boot:** Provisioning [Raspberry Pi OTP Signed Boot](https://github.com/raspberrypi/usbboot/tree/master/secure-boot-recovery5) currently requires signing an entire custom `boot.img` ramdisk workflow. Supporting standalone ROM/EEPROM signature verification of `armstub8-2712.bin` with an owner-enrolled key — while letting `armstub` measure the standard Raspberry Pi OS kernel and `initramfs` into TPM PCRs — would stop offline SD-card attackers from swapping `armstub` with an `EL3` key-dumper without breaking normal `apt upgrade` kernel updates.
+
+### 2. Silicon Additions Needed in a Future Raspberry Pi SoC
+
+- **Dedicated On-Die Secure SRAM for `EL3` / `S-EL1`:** Carving out 128–256 KB of on-die SRAM gated by an [Arm TrustZone Address Space Controller](https://developer.arm.com/documentation/ddi0504/latest/) allows the TPM engine, expanded key schedules, and active object slots to live entirely inside the SoC package, eliminating unencrypted off-chip LPDDR SDRAM exposure against physical bus interposers and cold-boot attacks.
+- **[TCG DICE](https://trustedcomputinggroup.org/work-groups/dice-architectures/) Hardware Unique Key Ladder:** A factory-fused, CPU-unreadable 256-bit Hardware Unique Key wired directly into an on-die cryptographic KDF that mixes the SHA-256 hash of `BL31` before deriving the fTPM seed — and hardware-locks the parent secret prior to executing `BL31` — guarantees that modifying even a single bit of firmware produces a completely different key, rendering sealed TPM blobs undecryptable to tampered firmware.
+- **Hardware Anti-Rollback Non-Volatile Storage:** Storing encrypted TPM state solely on a user-writable SD or NVMe partition allows a physical attacker to snapshot the drive, guess a PIN until Dictionary Attack lockout triggers, restore the snapshot, and repeat indefinitely. Eliminating state-rollback attacks requires either dedicated Secure-only monotonic counters in onboard QSPI flash, eMMC Replay Protected Memory Block integration via [OP-TEE](https://www.op-tee.org/), or a small integrated security core modeled after [OpenTitan](https://opentitan.org/).
+- **Inline DRAM Memory Encryption:** Adding an ephemeral per-boot AES-XTS inline memory encryption engine on the LPDDR controller — comparable to [AMD SME](https://www.amd.com/en/developer/sev.html) or [Intel TME](https://www.intel.com/content/www/us/en/Secure/total-memory-encryption.html) — would protect larger Secure World workloads against physical PCB probing without constraining everything to small on-die SRAM.
+
 ## Upstream Projects & Credits
 
 `piTPM` builds on these open-source projects:
