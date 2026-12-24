@@ -3,6 +3,7 @@
 # Fetch pinned upstream sources for native ARM64 builds on Raspberry Pi OS.
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_ROOT="${SRC_ROOT:-$HOME/pi5tpm-src}"
 mkdir -p "$SRC_ROOT"
 
@@ -34,6 +35,8 @@ if [ ! -d "${SRC_ROOT}/ms-tpm-20-ref/.git" ]; then
 else
     echo "[ok] ms-tpm-20-ref already present"
 fi
+
+python3 "${SCRIPT_DIR}/patch-ms-tpm.py" "${SRC_ROOT}/ms-tpm-20-ref/TPMCmd"
 
 # 4. Official wolfSSL (wolfCrypt bare-metal crypto primitives)
 clone_if_missing "wolfssl" "https://github.com/wolfSSL/wolfssl.git" "v5.7.6-stable"

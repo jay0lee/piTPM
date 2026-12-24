@@ -1,3 +1,15 @@
+rpi-ftpm (1.0.3-1) trixie; urgency=medium
+
+  * Align upstream ms-tpm-20-ref struct OBJECT to 8 bytes so HASH_OBJECT
+    sequence slots overlaid onto odd-indexed s_objects[i] entries never fault
+    under Cortex-A76 EL3 strict hardware alignment checking (SCTLR_EL3.A=1)
+    during OpenSSL 3 tpm2 provider digest/signing operations on Raspberry Pi 5.
+  * Expand UBSan alignment unit test to keep s_objects[0] occupied while
+    exercising TPM2_HashSequenceStart, SequenceUpdate, ContextSave/Load, and
+    SequenceComplete on odd-indexed s_objects[1].
+
+ -- Jay Lee <jay0lee@users.noreply.github.com>  Wed, 23 Dec 2026 21:05:00 -0500
+
 rpi-ftpm (1.0.2-1) trixie; urgency=medium
 
   * Fix Cortex-A76 (Raspberry Pi 5 / BCM2712) unaligned MEMREMAP_WC CRB payload

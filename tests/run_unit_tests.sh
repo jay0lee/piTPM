@@ -14,6 +14,7 @@ OUT_DIR="${REPO_ROOT}/build/unit-test"
 CC="${CC:-gcc}"
 rm -rf "${OUT_DIR}"
 mkdir -p "${OUT_DIR}/obj"
+python3 "${REPO_ROOT}/scripts/patch-ms-tpm.py" "${TPM_ROOT}"
 
 CFLAGS=(
     -O2

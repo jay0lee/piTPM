@@ -15,6 +15,7 @@ AR="${AR:-ar}"
 OBJDUMP="${OBJDUMP:-objdump}"
 
 mkdir -p "${OUT_DIR}"
+python3 "${REPO_ROOT}/scripts/patch-ms-tpm.py" "${TPM_ROOT}"
 
 build_variant() {
     local variant="$1"   # a76 | a72 | a53

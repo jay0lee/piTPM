@@ -429,7 +429,10 @@ int main(void)
 		assert(create_primary_ecc(&ecc_hdl) == 0);
 		assert((ecc_hdl >> 24) == 0x80U);
 		assert(evict_control(ecc_hdl, 0x81000001U) == 0);
-		assert(flush_context(ecc_hdl) == 0);
+		/*
+		 * Keep ecc_hdl loaded in transient slot s_objects[0] so subsequent
+		 * allocations land in odd-indexed slot s_objects[1]!
+		 */
 
 		assert(create_primary_rsa2048(&rsa_hdl) == 0);
 		assert((rsa_hdl >> 24) == 0x80U);
@@ -439,9 +442,10 @@ int main(void)
 
 		/*
 		 * Exercise tpm2-openssl EVP_MD_CTX_copy_ex path under strict hardware
-		 * alignment checking (-fsanitize=alignment):
+		 * alignment checking (-fsanitize=alignment) with s_objects[0] occupied
+		 * so TPM2_HashSequenceStart allocates odd-indexed slot &s_objects[1]:
 		 *   TPM2_HashSequenceStart -> TPM2_SequenceUpdate (unaligned 9B)
-		 *   -> TPM2_ContextSave -> TPM2_ContextLoad -> TPM2_SequenceComplete
+		 *   -> TPM2_ContextSave -> TPM2_ContextLoad (&s_objects[2]) -> TPM2_SequenceComplete
 		 */
 		uint8_t hs_cmd[128];
 		uint32_t rlen = 0;
@@ -503,8 +507,9 @@ int main(void)
 		assert(rd_be16(&sc_cmd[14]) == 32U);
 		assert(memcmp(&sc_cmd[16], exp_sha, 32U) == 0);
 
-		/* Flush original seq_hdl */
+		/* Flush original seq_hdl and ecc_hdl */
 		assert(flush_context(seq_hdl) == 0);
+		assert(flush_context(ecc_hdl) == 0);
 		printf("  [PASS] HashSequenceStart + SequenceUpdate + ContextSave/Load + SequenceComplete alignment-verified\n");
 	}
 
