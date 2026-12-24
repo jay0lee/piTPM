@@ -17,7 +17,6 @@ Standards-compliant **[TCG TPM 2.0](https://trustedcomputinggroup.org/resource/t
   - [When Should You Use `piTPM`?](#when-should-you-use-pitpm)
 - [Install via APT Repository](#install-via-apt-repository)
 - [Verification After Reboot](#verification-after-reboot)
-  - [Headless Fail-Safe `tryboot` Mode](#headless-fail-safe-tryboot-mode)
 - [Technical Architecture](#technical-architecture)
 - [Building From Source Natively on ARM64](#building-from-source-natively-on-arm64)
 - [Why Are TPMs Awesome?](#why-are-tpms-awesome)
@@ -77,20 +76,6 @@ sudo tpm2_pcrread sha256:0,1,4,8,9
 sudo tpm2_getrandom --hex 32
 ```
 
-### Headless Fail-Safe `tryboot` Mode
-
-When installing over SSH on a remote Pi, you can test-boot via Raspberry Pi's one-shot [`tryboot`](https://www.raspberrypi.com/documentation/computers/config_txt.html#tryboot) mechanism with a 16-second `EL3` hardware watchdog before modifying `/boot/firmware/config.txt`:
-
-```bash
-sudo env RPI_FTPM_NO_AUTO_COMMIT=1 apt install -y pitpm
-sudo rpi-ftpm-ctl stage-tryboot
-sudo reboot '0 tryboot'
-
-# Once reconnected and verified:
-sudo rpi-ftpm-ctl status
-sudo rpi-ftpm-ctl commit-boot
-```
-
 ## Technical Architecture
 
 - **[Microsoft `ms-tpm-20-ref`](https://github.com/microsoft/ms-tpm-20-ref) + [wolfCrypt](https://www.wolfssl.com/products/wolfcrypt-2/):** Executes inside [ARM Trusted Firmware-A](https://www.trustedfirmware.org/projects/tf-a/) `BL31` `EL3` Secure RAM at `0x00000000–0x000CEFFF`, mapped `MT_SECURE` in `EL3` and marked `no-map` plus `iomem_resource`-reserved in Linux.
@@ -115,6 +100,8 @@ To run the 9-suite conformance, ecosystem, SMP stress, and userspace key-isolati
 ```bash
 sudo ./tests/run_rigorous_validation.sh
 ```
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for headless `tryboot` bring-up, `EL3` memory layout, and developer debugging details.
 
 ## Why Are TPMs Awesome?
 
