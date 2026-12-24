@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
-DKMS_VER := 1.0.3
+DKMS_VER := 1.0.4
 
 %:
 	dh $@

@@ -247,9 +247,31 @@ out:
 	return rc;
 }
 
+static void send_orderly_tpm_shutdown(void)
+{
+	/* TPM2_Shutdown(TPM_SU_CLEAR = 0x0000) */
+	static const uint8_t cmd[12] = {
+		0x80, 0x01, 0x00, 0x00, 0x00, 0x0C,
+		0x00, 0x00, 0x01, 0x45, 0x00, 0x00
+	};
+	uint8_t rsp[64];
+	int tfd = open("/dev/tpmrm0", O_RDWR | O_CLOEXEC);
+
+	if (tfd < 0)
+		tfd = open("/dev/tpm0", O_RDWR | O_CLOEXEC);
+	if (tfd < 0)
+		return;
+
+	if (write(tfd, cmd, sizeof(cmd)) == (ssize_t)sizeof(cmd)) {
+		(void)read(tfd, rsp, sizeof(rsp));
+	}
+	close(tfd);
+}
+
 int main(int argc, char **argv)
 {
-	int once_mode = (argc > 1 && strcmp(argv[1], "--once") == 0);
+	int once_mode     = (argc > 1 && strcmp(argv[1], "--once") == 0);
+	int shutdown_mode = (argc > 1 && strcmp(argv[1], "--shutdown") == 0);
 	int dev_fd;
 
 	dev_fd = open(NV_DEV_PATH, O_RDWR | O_CLOEXEC);
@@ -261,9 +283,12 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	if (once_mode) {
-		int rc = sync_pending_once(dev_fd);
+	if (once_mode || shutdown_mode) {
+		int rc;
 
+		if (shutdown_mode)
+			send_orderly_tpm_shutdown();
+		rc = sync_pending_once(dev_fd);
 		close(dev_fd);
 		return (rc == 0) ? 0 : 1;
 	}

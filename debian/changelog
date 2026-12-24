@@ -1,3 +1,14 @@
+rpi-ftpm (1.0.4-1) trixie; urgency=medium
+
+  * Persist orderly TPM2_Shutdown(TPM_SU_CLEAR) state to encrypted NV storage
+    prior to umount.target in rpi-ftpm-nvsyncd so multi-reboot LUKS2
+    systemd-cryptenroll / clevis workflows never increment DA failedTries on
+    clean reboots.
+  * Set manufacturer-default DA maxTries to 32 matching the TCG PC Client
+    Platform TPM Profile specification instead of the 3-try simulator default.
+
+ -- Jay Lee <jay0lee@users.noreply.github.com>  Thu, 24 Dec 2026 08:25:00 -0500
+
 rpi-ftpm (1.0.3-1) trixie; urgency=medium
 
   * Align upstream ms-tpm-20-ref struct OBJECT to 8 bytes so HASH_OBJECT

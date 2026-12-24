@@ -3,7 +3,7 @@
 set -e
 
 DKMS_NAME="rpi-ftpm"
-DKMS_VER="1.0.3"
+DKMS_VER="1.0.4"
 
 case "${1:-}" in
     remove|upgrade|deconfigure)

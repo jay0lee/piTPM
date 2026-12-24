@@ -28,16 +28,36 @@ def main() -> int:
     src = global_h.read_text(encoding="utf-8")
     if "__attribute__((aligned(8))) OBJECT;" in src:
         print(f"[ok] {global_h} already has 8-byte aligned OBJECT")
-        return 0
+    else:
+        pat = re.compile(r"(typedef\s+struct\s+OBJECT\s*\{[\s\S]*?\})\s*OBJECT\s*;")
+        patched, count = pat.subn(r"\1 __attribute__((aligned(8))) OBJECT;", src, count=1)
+        if count != 1:
+            print(f"ERROR: Could not locate typedef struct OBJECT in {global_h}", file=sys.stderr)
+            return 1
+        global_h.write_text(patched, encoding="utf-8")
+        print(f"[patch] Applied 8-byte alignment to typedef struct OBJECT in {global_h}")
 
-    pat = re.compile(r"(typedef\s+struct\s+OBJECT\s*\{[\s\S]*?\})\s*OBJECT\s*;")
-    patched, count = pat.subn(r"\1 __attribute__((aligned(8))) OBJECT;", src, count=1)
-    if count != 1:
-        print(f"ERROR: Could not locate typedef struct OBJECT in {global_h}", file=sys.stderr)
+    da_c = pathlib.Path(sys.argv[1]) / "tpm" / "src" / "subsystem" / "DA.c"
+    if not da_c.is_file():
+        print(f"ERROR: {da_c} not found", file=sys.stderr)
         return 1
 
-    global_h.write_text(patched, encoding="utf-8")
-    print(f"[patch] Applied 8-byte alignment to typedef struct OBJECT in {global_h}")
+    da_src = da_c.read_text(encoding="utf-8")
+    if "gp.maxTries           = 32;" in da_src or "gp.maxTries = 32;" in da_src:
+        print(f"[ok] {da_c} already has TCG PC Client default gp.maxTries = 32")
+    else:
+        da_patched, da_cnt = re.subn(
+            r"(gp\.maxTries\s*=\s*)3(\s*;)",
+            r"\g<1>32\g<2>",
+            da_src,
+            count=1,
+        )
+        if da_cnt != 1:
+            print(f"ERROR: Could not locate gp.maxTries = 3 in {da_c}", file=sys.stderr)
+            return 1
+        da_c.write_text(da_patched, encoding="utf-8")
+        print(f"[patch] Updated default gp.maxTries from 3 to 32 (TCG PC Client PTP) in {da_c}")
+
     return 0
 
 
