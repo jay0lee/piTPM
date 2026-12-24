@@ -413,13 +413,22 @@ int main(void)
 	printf("=== [4/6] Testing ECC P-256 & RSA-2048 Key Generation + Persistent EvictControl ===\n");
 	{
 		uint32_t ecc_hdl = 0, rsa_hdl = 0;
+		uint8_t fc_cmd[32] = {0};
+
 		assert(create_primary_ecc(&ecc_hdl) == 0);
 		assert((ecc_hdl >> 24) == 0x80U);
 		assert(evict_control(ecc_hdl, 0x81000001U) == 0);
+		wr_be16(&fc_cmd[0], 0x8001U);
+		wr_be32(&fc_cmd[2], 14U);
+		wr_be32(&fc_cmd[6], 0x00000165U); /* TPM_CC_FlushContext */
+		wr_be32(&fc_cmd[10], ecc_hdl);
+		assert(exec_tpm_cmd(fc_cmd, 14U, sizeof(fc_cmd), NULL) == 0);
 
 		assert(create_primary_rsa2048(&rsa_hdl) == 0);
 		assert((rsa_hdl >> 24) == 0x80U);
 		assert(evict_control(rsa_hdl, 0x81000002U) == 0);
+		wr_be32(&fc_cmd[10], rsa_hdl);
+		assert(exec_tpm_cmd(fc_cmd, 14U, sizeof(fc_cmd), NULL) == 0);
 		printf("  [PASS] ECC P-256 (0x81000001) & RSA-2048 (0x81000002) primary keys created & persisted\n");
 
 		/*
@@ -489,10 +498,6 @@ int main(void)
 		assert(memcmp(&sc_cmd[16], exp_sha, 32U) == 0);
 
 		/* Flush original seq_hdl */
-		uint8_t fc_cmd[32] = {0};
-		wr_be16(&fc_cmd[0], 0x8001U);
-		wr_be32(&fc_cmd[2], 14U);
-		wr_be32(&fc_cmd[6], 0x00000165U); /* TPM_CC_FlushContext */
 		wr_be32(&fc_cmd[10], seq_hdl);
 		assert(exec_tpm_cmd(fc_cmd, 14U, sizeof(fc_cmd), NULL) == 0);
 		printf("  [PASS] HashSequenceStart + SequenceUpdate + ContextSave/Load + SequenceComplete alignment-verified\n");
