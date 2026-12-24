@@ -10,6 +10,24 @@ Standards-compliant **[TCG TPM 2.0](https://trustedcomputinggroup.org/resource/t
 > - **Mutable External Boot Media:** On a standard Raspberry Pi without permanently fused [OTP Signed Boot](https://github.com/raspberrypi/usbboot/tree/master/secure-boot-recovery5), `armstub8-*-ftpm.bin` loads from the unencrypted `/boot/firmware` FAT32 partition. Anyone with physical access to the boot drive or `root` access on the running OS can replace `armstub` with a modified `EL3` binary to extract keys on the next boot, or read local sealing inputs to decrypt NV state offline.
 > - **Need Real Hardware Security?** Attach a discrete SPI or I2C hardware TPM 2.0 module such as an **[Infineon OPTIGA TPM SLB 9670 / SLB 9672](https://www.infineon.com/cms/en/product/security-smart-card-solutions/optiga-embedded-security-solutions/optiga-tpm/)** HAT like [LetsTrust TPM](https://letstrust.de/). See **[Security Comparison: Real Hardware TPM vs. `piTPM` vs. Keys on Disk](#security-comparison-real-hardware-tpm-vs-pitpm-vs-keys-on-disk)** below for a full breakdown.
 
+## Table of Contents
+
+- [Supported Raspberry Pi Models](#supported-raspberry-pi-models)
+- [Security Comparison: Real Hardware TPM vs. `piTPM` vs. Keys on Disk](#security-comparison-real-hardware-tpm-vs-pitpm-vs-keys-on-disk)
+  - [When Should You Use `piTPM`?](#when-should-you-use-pitpm)
+- [Quick Install via APT Repository](#quick-install-via-apt-repository)
+  - [Manual DEB822 APT Setup](#manual-deb822-apt-setup)
+- [Verification After Reboot](#verification-after-reboot)
+  - [Headless Fail-Safe `tryboot` Mode](#headless-fail-safe-tryboot-mode)
+- [Technical Architecture](#technical-architecture)
+- [Building From Source Natively on ARM64](#building-from-source-natively-on-arm64)
+- [Why Are TPMs Awesome?](#why-are-tpms-awesome)
+- [What Raspberry Pi Needs for True Secure Built-In TPM](#what-raspberry-pi-needs-for-true-secure-built-in-tpm)
+  - [1. Firmware Additions Possible Today on Raspberry Pi 5](#1-firmware-additions-possible-today-on-raspberry-pi-5)
+  - [2. Silicon Additions Needed in a Future Raspberry Pi SoC](#2-silicon-additions-needed-in-a-future-raspberry-pi-soc)
+- [Upstream Projects & Credits](#upstream-projects--credits)
+- [License](#license)
+
 ## Supported Raspberry Pi Models
 
 One universal `pitpm` package supports all 64-bit Raspberry Pi families automatically:
