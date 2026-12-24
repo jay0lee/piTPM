@@ -11,7 +11,6 @@ void *ftpm_wolf_realloc(void *ptr, size_t sz);
 int   ftpm_wolf_rng_block(unsigned char *out, unsigned int sz);
 
 #define WOLFSSL_USER_IO
-#define WOLFSSL_USE_ALIGN
 #define SINGLE_THREADED
 #define NO_FILESYSTEM
 #define NO_WRITEV
