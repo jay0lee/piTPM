@@ -81,12 +81,54 @@
 #define TICKS_PER_MS                (SYS_COUNTER_FREQ_IN_TICKS / ULL(1000))
 
 static spinlock_t s_ftpm_lock;
+static uint8_t    s_el3_cmd_buf[RPI_CRB_DATA_BUFFER_SIZE] __aligned(16);
 static uint8_t    s_last_nv_sha256[32];
 static uint64_t   s_active_seq;
 static uint64_t   s_staged_seq;
 static uint64_t   s_synced_seq;
 static uint32_t   s_info_flags;
 static int        s_wdog_armed;
+
+/*
+ * Override TF-A's default infinite wfi() panic loop so an unexpected EL3
+ * fault records diagnostic syndrome registers at 0x000E0F00 and cleanly
+ * resets the SoC via PM_WDOG rather than leaving one CPU wedged in EL3.
+ */
+void __dead2 plat_panic_handler(void)
+{
+	volatile uint64_t *diag =
+		(volatile uint64_t *)(uintptr_t)(RPI_FTPM_NVSYNC_BASE + 0xF00U);
+	uint64_t esr, elr, far_v, sp_v, mpidr;
+	uint32_t rstc;
+
+	__asm__ volatile("mrs %0, esr_el3"   : "=r"(esr));
+	__asm__ volatile("mrs %0, elr_el3"   : "=r"(elr));
+	__asm__ volatile("mrs %0, far_el3"   : "=r"(far_v));
+	__asm__ volatile("mrs %0, mpidr_el1" : "=r"(mpidr));
+	__asm__ volatile("mov %0, sp"        : "=r"(sp_v));
+
+	diag[0] = 0xDEADCAFE52504654ULL;
+	diag[1] = esr;
+	diag[2] = elr;
+	diag[3] = far_v;
+	diag[4] = sp_v;
+	diag[5] = mpidr;
+	dsbsy();
+
+	for (volatile uint64_t i = 0; i < 200000000ULL; i++) {
+		__asm__ volatile("nop");
+	}
+
+	mmio_write_32(SOC_PM_BASE + PM_WDOG_OFF, PM_PASSWORD | 10U);
+	rstc = mmio_read_32(SOC_PM_BASE + PM_RSTC_OFF);
+	rstc &= ~PM_RSTC_WRCFG_MASK;
+	rstc |= PM_PASSWORD | PM_RSTC_WRCFG_FULL_RST;
+	mmio_write_32(SOC_PM_BASE + PM_RSTC_OFF, rstc);
+	dsbsy();
+	for (;;) {
+		wfi();
+	}
+}
 
 static void secure_wipe(volatile void *ptr, size_t len)
 {
@@ -385,13 +427,28 @@ static uint64_t rpi_ftpm_handle_tpm2_start(uint64_t ns_ent0, uint64_t ns_ent1)
 		if (cmd_len >= 10U && cmd_len <= RPI_CRB_DATA_BUFFER_SIZE) {
 			uint32_t resp_len = 0;
 
-			rpi_ftpm_exec(0, buf, cmd_len, RPI_CRB_DATA_BUFFER_SIZE, &resp_len);
+			/*
+			 * Copy request into 16-byte-aligned Secure cacheable RAM before
+			 * executing to prevent Non-Secure TOCTOU double-fetches and avoid
+			 * unaligned accesses on MT_NON_CACHEABLE memory.
+			 */
+			memcpy(s_el3_cmd_buf, buf, cmd_len);
+			if (cmd_len < RPI_CRB_DATA_BUFFER_SIZE) {
+				memset(s_el3_cmd_buf + cmd_len, 0,
+				       RPI_CRB_DATA_BUFFER_SIZE - cmd_len);
+			}
+			rpi_ftpm_exec(0, s_el3_cmd_buf, cmd_len,
+				      RPI_CRB_DATA_BUFFER_SIZE, &resp_len);
 			if (resp_len > RPI_CRB_DATA_BUFFER_SIZE) {
 				resp_len = RPI_CRB_DATA_BUFFER_SIZE;
+			}
+			if (resp_len > 0U) {
+				memcpy(buf, s_el3_cmd_buf, resp_len);
 			}
 			if (resp_len < RPI_CRB_DATA_BUFFER_SIZE) {
 				secure_wipe(buf + resp_len, RPI_CRB_DATA_BUFFER_SIZE - resp_len);
 			}
+			secure_wipe(s_el3_cmd_buf, sizeof(s_el3_cmd_buf));
 			if (rpi_ftpm_is_nv_dirty()) {
 				(void)stage_nv_if_dirty_locked(0);
 			}

@@ -17,6 +17,9 @@ mkdir -p "${OUT_DIR}/obj"
 
 CFLAGS=(
     -O2
+    -mstrict-align
+    -fsanitize=alignment
+    -fsanitize-trap=alignment
     -ffunction-sections
     -fdata-sections
     -DFTPM_USERSPACE_TEST

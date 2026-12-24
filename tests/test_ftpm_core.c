@@ -416,6 +416,81 @@ int main(void)
 		assert((rsa_hdl >> 24) == 0x80U);
 		assert(evict_control(rsa_hdl, 0x81000002U) == 0);
 		printf("  [PASS] ECC P-256 (0x81000001) & RSA-2048 (0x81000002) primary keys created & persisted\n");
+
+		/*
+		 * Exercise tpm2-openssl EVP_MD_CTX_copy_ex path under strict hardware
+		 * alignment checking (-fsanitize=alignment):
+		 *   TPM2_HashSequenceStart -> TPM2_SequenceUpdate (unaligned 9B)
+		 *   -> TPM2_ContextSave -> TPM2_ContextLoad -> TPM2_SequenceComplete
+		 */
+		uint8_t hs_cmd[128];
+		uint32_t rlen = 0;
+		memset(hs_cmd, 0, sizeof(hs_cmd));
+		wr_be16(&hs_cmd[0], 0x8001U);
+		wr_be32(&hs_cmd[2], 14U);
+		wr_be32(&hs_cmd[6], 0x00000186U); /* TPM_CC_HashSequenceStart */
+		wr_be16(&hs_cmd[10], 0U);         /* empty auth */
+		wr_be16(&hs_cmd[12], 0x000BU);    /* TPM_ALG_SHA256 */
+		assert(exec_tpm_cmd(hs_cmd, 14U, sizeof(hs_cmd), &rlen) == 0);
+		uint32_t seq_hdl = rd_be32(&hs_cmd[10]);
+
+		static const char msg9[] = "hello-pi5";
+		uint8_t su_cmd[128];
+		memset(su_cmd, 0, sizeof(su_cmd));
+		wr_be16(&su_cmd[0], 0x8002U);
+		wr_be32(&su_cmd[6], 0x0000015CU); /* TPM_CC_SequenceUpdate */
+		wr_be32(&su_cmd[10], seq_hdl);
+		wr_be32(&su_cmd[14], 9U);
+		wr_be32(&su_cmd[18], 0x40000009U); /* TPM_RS_PW */
+		wr_be16(&su_cmd[27], 9U);
+		memcpy(&su_cmd[29], msg9, 9U);
+		wr_be32(&su_cmd[2], 38U);
+		assert(exec_tpm_cmd(su_cmd, 38U, sizeof(su_cmd), &rlen) == 0);
+
+		uint8_t cs_buf[4096];
+		memset(cs_buf, 0, sizeof(cs_buf));
+		wr_be16(&cs_buf[0], 0x8001U);
+		wr_be32(&cs_buf[2], 14U);
+		wr_be32(&cs_buf[6], 0x00000162U); /* TPM_CC_ContextSave */
+		wr_be32(&cs_buf[10], seq_hdl);
+		assert(exec_tpm_cmd(cs_buf, 14U, sizeof(cs_buf), &rlen) == 0);
+		uint32_t ctx_body_len = rlen - 10U;
+
+		uint8_t cl_buf[4096];
+		memset(cl_buf, 0, sizeof(cl_buf));
+		wr_be16(&cl_buf[0], 0x8001U);
+		wr_be32(&cl_buf[2], 10U + ctx_body_len);
+		wr_be32(&cl_buf[6], 0x00000161U); /* TPM_CC_ContextLoad */
+		memcpy(&cl_buf[10], &cs_buf[10], ctx_body_len);
+		assert(exec_tpm_cmd(cl_buf, 10U + ctx_body_len, sizeof(cl_buf), &rlen) == 0);
+		uint32_t dup_hdl = rd_be32(&cl_buf[10]);
+
+		uint8_t sc_cmd[256];
+		memset(sc_cmd, 0, sizeof(sc_cmd));
+		wr_be16(&sc_cmd[0], 0x8002U);
+		wr_be32(&sc_cmd[6], 0x0000013EU); /* TPM_CC_SequenceComplete */
+		wr_be32(&sc_cmd[10], dup_hdl);
+		wr_be32(&sc_cmd[14], 9U);
+		wr_be32(&sc_cmd[18], 0x40000009U);
+		wr_be16(&sc_cmd[27], 0U);          /* empty final buffer */
+		wr_be32(&sc_cmd[29], 0x40000007U); /* TPM_RH_NULL */
+		wr_be32(&sc_cmd[2], 33U);
+		assert(exec_tpm_cmd(sc_cmd, 33U, sizeof(sc_cmd), &rlen) == 0);
+
+		uint8_t exp_sha[32];
+		assert(rpi_ftpm_sha256(msg9, 9U, exp_sha) == 0);
+		/* Response: hdr(10) + paramSize(4) + TPM2B_DIGEST(size:2 + digest:32) */
+		assert(rd_be16(&sc_cmd[14]) == 32U);
+		assert(memcmp(&sc_cmd[16], exp_sha, 32U) == 0);
+
+		/* Flush original seq_hdl */
+		uint8_t fc_cmd[32] = {0};
+		wr_be16(&fc_cmd[0], 0x8001U);
+		wr_be32(&fc_cmd[2], 14U);
+		wr_be32(&fc_cmd[6], 0x00000165U); /* TPM_CC_FlushContext */
+		wr_be32(&fc_cmd[10], seq_hdl);
+		assert(exec_tpm_cmd(fc_cmd, 14U, sizeof(fc_cmd), NULL) == 0);
+		printf("  [PASS] HashSequenceStart + SequenceUpdate + ContextSave/Load + SequenceComplete alignment-verified\n");
 	}
 
 	printf("=== [5/6] Testing A/B Encrypted+HMAC Slot Persistence, Power-Loss Fallback & Tamper Rejection ===\n");

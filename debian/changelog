@@ -1,3 +1,14 @@
+rpi-ftpm (1.0.2-1) trixie; urgency=medium
+
+  * Fix Cortex-A76 (Raspberry Pi 5 / BCM2712) unaligned MEMREMAP_WC CRB payload
+    copy in rpi_ftpm_recv/send by using 8-byte-aligned memcpy_fromio/memcpy_toio
+    and ioread32/iowrite32 matching upstream Linux tpm_crb.c.
+  * Bounce-buffer EL3 CRB requests into 16-byte-aligned Secure cacheable RAM to
+    prevent Non-Secure TOCTOU double-fetches and MT_NON_CACHEABLE alignment traps,
+    enable WOLFSSL_USE_ALIGN, and add PM_WDOG self-recovery in plat_panic_handler.
+
+ -- Jay Lee <jay0lee@users.noreply.github.com>  Wed, 23 Dec 2026 20:25:00 -0500
+
 rpi-ftpm (1.0.1-1) trixie; urgency=medium
 
   * Add pre-built per-kernel binary module support (rpi-ftpm-modules-rpi /

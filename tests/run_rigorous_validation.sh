@@ -44,12 +44,20 @@ echo ""
 echo "=== [SUITE 1/9] Linux Kernel kselftest/tpm2 (SmokeTest, SpaceTest, AsyncTest) ==="
 if [ "${SKIP_KSELFTEST:-0}" = "1" ]; then
     echo "  [SKIP] SKIP_KSELFTEST=1"
-elif [ -f "${KSELFTEST_DIR}/tpm2_tests.py" ]; then
+else
+    if [ ! -f "${KSELFTEST_DIR}/tpm2_tests.py" ] && [ -n "${SUDO_USER:-}" ] && [ -f "/home/${SUDO_USER}/kselftest-tpm2/tpm2_tests.py" ]; then
+        KSELFTEST_DIR="/home/${SUDO_USER}/kselftest-tpm2"
+    fi
+    if [ ! -f "${KSELFTEST_DIR}/tpm2_tests.py" ]; then
+        KSELFTEST_DIR="${TMPD}/kselftest-tpm2"
+        mkdir -p "${KSELFTEST_DIR}"
+        for kf in tpm2.py tpm2_tests.py; do
+            curl -fsSL "https://raw.githubusercontent.com/torvalds/linux/master/tools/testing/selftests/tpm2/${kf}" \
+                -o "${KSELFTEST_DIR}/${kf}"
+        done
+    fi
     (cd "${KSELFTEST_DIR}" && python3 -m unittest -v \
         tpm2_tests.SmokeTest tpm2_tests.SpaceTest tpm2_tests.AsyncTest) 2>&1 | sed 's/^/  /'
-else
-    echo "  [ERROR] Missing ${KSELFTEST_DIR}/tpm2_tests.py"
-    exit 1
 fi
 echo "  [PASS] Suite 1: Linux kernel kselftest/tpm2 passed (/dev/tpm0 & /dev/tpmrm0)"
 

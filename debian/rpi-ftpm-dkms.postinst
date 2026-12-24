@@ -3,7 +3,7 @@
 set -e
 
 DKMS_NAME="rpi-ftpm"
-DKMS_VER="1.0.1"
+DKMS_VER="1.0.2"
 
 case "${1:-}" in
     configure)

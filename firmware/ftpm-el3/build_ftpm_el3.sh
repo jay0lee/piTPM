@@ -18,7 +18,7 @@ mkdir -p "${OUT_DIR}"
 
 build_variant() {
     local variant="$1"   # a76 | a72 | a53
-    local mcpu="$2"
+    local arch_flags="$2"
     local extra_def="$3"
     local obj_dir="${OUT_DIR}/obj_${variant}"
     local out_lib="${OUT_DIR}/libftpm_el3_${variant}.a"
@@ -26,9 +26,11 @@ build_variant() {
     rm -rf "${obj_dir}"
     mkdir -p "${obj_dir}"
 
+    # shellcheck disable=SC2206
+    local ARCH_ARR=(${arch_flags})
     local CFLAGS=(
         -Os
-        "-mcpu=${mcpu}"
+        "${ARCH_ARR[@]}"
         -mgeneral-regs-only
         -mstrict-align
         -U_FORTIFY_SOURCE
@@ -67,7 +69,7 @@ build_variant() {
         CFLAGS+=("${extra_def}")
     fi
 
-    echo "=== [${variant}] [1/4] Compiling wolfCrypt primitives (${mcpu}) ==="
+    echo "=== [${variant}] [1/4] Compiling wolfCrypt primitives (${arch_flags}) ==="
     local WOLF_SRCS=(
         "${WOLF_ROOT}/wolfcrypt/src/sha.c"
         "${WOLF_ROOT}/wolfcrypt/src/sha256.c"
@@ -109,7 +111,7 @@ build_variant() {
     echo "=== [${variant}] [4/4] Compiling Platform HAL, Measured Boot & Archiving ==="
     "${CC}" "${CFLAGS[@]}" -c "${SCRIPT_DIR}/plat/rpi_ftpm_platform.c" -o "${obj_dir}/plat_rpi.o"
     "${CC}" "${CFLAGS[@]}" -c "${SCRIPT_DIR}/plat/rpi_ftpm_measured_boot.c" -o "${obj_dir}/measured_boot.o"
-    "${CC}" "-mcpu=${mcpu}" -mgeneral-regs-only -c "${SCRIPT_DIR}/plat/setjmp_aarch64.S" -o "${obj_dir}/setjmp_aarch64.o"
+    "${CC}" "${ARCH_ARR[@]}" -mgeneral-regs-only -c "${SCRIPT_DIR}/plat/setjmp_aarch64.S" -o "${obj_dir}/setjmp_aarch64.o"
 
     rm -f "${out_lib}"
     "${AR}" rcs "${out_lib}" "${obj_dir}"/*.o
@@ -126,9 +128,9 @@ build_variant() {
 TARGETS="${TARGETS:-a76 a72 a53}"
 for t in ${TARGETS}; do
     case "$t" in
-        a76) build_variant "a76" "cortex-a76" "" ;;
-        a72) build_variant "a72" "cortex-a72" "" ;;
-        a53) build_variant "a53" "cortex-a53" "-DRPI_FTPM_CORTEX_A53" ;;
+        a76) build_variant "a76" "-march=armv8-a -mtune=cortex-a76" "" ;;
+        a72) build_variant "a72" "-mcpu=cortex-a72" "" ;;
+        a53) build_variant "a53" "-mcpu=cortex-a53" "-DRPI_FTPM_CORTEX_A53" ;;
         *) echo "Unknown target: $t"; exit 1 ;;
     esac
 done

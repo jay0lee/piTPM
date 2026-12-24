@@ -49,7 +49,7 @@ extern void tpm_chip_unregister(struct tpm_chip *chip);
 struct rpi_ftpm_priv {
 	struct device               *dev;
 	struct tpm_chip             *chip;
-	u8                          *crb_base;
+	u8 __iomem                  *crb_base;
 	struct rpi_ftpm_nvsync_shm  *nvsync_shm;
 	u32                          smc_func_id;
 	u32                          soc_id;
@@ -88,7 +88,7 @@ static int rpi_ftpm_smc_tpm_start(struct rpi_ftpm_priv *priv)
 static u8 rpi_ftpm_status(struct tpm_chip *chip)
 {
 	struct rpi_ftpm_priv *priv = dev_get_drvdata(&chip->dev);
-	u32 start_val = READ_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_START));
+	u32 start_val = ioread32(priv->crb_base + RPI_CRB_CTRL_START);
 
 	return (start_val & 0x1U) ? 0 : CRB_DRV_STS_COMPLETE;
 }
@@ -96,8 +96,9 @@ static u8 rpi_ftpm_status(struct tpm_chip *chip)
 static bool rpi_ftpm_req_canceled(struct tpm_chip *chip, u8 status)
 {
 	struct rpi_ftpm_priv *priv = dev_get_drvdata(&chip->dev);
-	u32 cancel_val = READ_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_CANCEL));
+	u32 cancel_val = ioread32(priv->crb_base + RPI_CRB_CTRL_CANCEL);
 
+	(void)status;
 	return (cancel_val & 0x1U) != 0U;
 }
 
@@ -105,7 +106,7 @@ static void rpi_ftpm_cancel(struct tpm_chip *chip)
 {
 	struct rpi_ftpm_priv *priv = dev_get_drvdata(&chip->dev);
 
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_CANCEL), 1U);
+	iowrite32(1U, priv->crb_base + RPI_CRB_CTRL_CANCEL);
 	dsb(sy);
 }
 
@@ -115,7 +116,7 @@ static int rpi_ftpm_cmd_ready(struct tpm_chip *chip)
 	int rc;
 
 	mutex_lock(&priv->smc_lock);
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_REQ), 0x1U);
+	iowrite32(0x1U, priv->crb_base + RPI_CRB_CTRL_REQ);
 	rc = rpi_ftpm_smc_tpm_start(priv);
 	mutex_unlock(&priv->smc_lock);
 	return rc;
@@ -127,7 +128,7 @@ static int rpi_ftpm_go_idle(struct tpm_chip *chip)
 	int rc;
 
 	mutex_lock(&priv->smc_lock);
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_REQ), 0x2U);
+	iowrite32(0x2U, priv->crb_base + RPI_CRB_CTRL_REQ);
 	rc = rpi_ftpm_smc_tpm_start(priv);
 	mutex_unlock(&priv->smc_lock);
 	return rc;
@@ -140,9 +141,9 @@ static int rpi_ftpm_request_locality(struct tpm_chip *chip, int loc)
 	int rc;
 
 	mutex_lock(&priv->smc_lock);
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_LOC_CTRL), 0x1U);
+	iowrite32(0x1U, priv->crb_base + RPI_CRB_LOC_CTRL);
 	rc = rpi_ftpm_smc_tpm_start(priv);
-	sts = READ_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_LOC_STS));
+	sts = ioread32(priv->crb_base + RPI_CRB_LOC_STS);
 	mutex_unlock(&priv->smc_lock);
 
 	if (rc)
@@ -155,8 +156,9 @@ static int rpi_ftpm_relinquish_locality(struct tpm_chip *chip, int loc)
 	struct rpi_ftpm_priv *priv = dev_get_drvdata(&chip->dev);
 	int rc;
 
+	(void)loc;
 	mutex_lock(&priv->smc_lock);
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_LOC_CTRL), 0x2U);
+	iowrite32(0x2U, priv->crb_base + RPI_CRB_LOC_CTRL);
 	rc = rpi_ftpm_smc_tpm_start(priv);
 	mutex_unlock(&priv->smc_lock);
 	return rc;
@@ -165,22 +167,22 @@ static int rpi_ftpm_relinquish_locality(struct tpm_chip *chip, int loc)
 static int rpi_ftpm_do_send(struct tpm_chip *chip, u8 *buf, size_t cmd_len)
 {
 	struct rpi_ftpm_priv *priv = dev_get_drvdata(&chip->dev);
-	u8 *data_buf = priv->crb_base + RPI_CRB_DATA_BUFFER_OFF;
+	u8 __iomem *data_buf = priv->crb_base + RPI_CRB_DATA_BUFFER_OFF;
 	int rc;
 
 	if (cmd_len < TPM_HEADER_SIZE || cmd_len > RPI_CRB_DATA_BUFFER_SIZE)
 		return -E2BIG;
 
 	mutex_lock(&priv->smc_lock);
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_CANCEL), 0U);
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_REQ),    0x1U);
-	memcpy(data_buf, buf, cmd_len);
-	dsb(sy);
-	WRITE_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_START),  0x1U);
+	iowrite32(0U,   priv->crb_base + RPI_CRB_CTRL_CANCEL);
+	iowrite32(0x1U, priv->crb_base + RPI_CRB_CTRL_REQ);
+	memcpy_toio(data_buf, buf, cmd_len);
+	wmb();
+	iowrite32(0x1U, priv->crb_base + RPI_CRB_CTRL_START);
 
 	rc = rpi_ftpm_smc_tpm_start(priv);
 	if (!rc) {
-		u32 ctrl_sts = READ_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_STS));
+		u32 ctrl_sts = ioread32(priv->crb_base + RPI_CRB_CTRL_STS);
 
 		if (ctrl_sts & 0x1U)
 			rc = -EIO;
@@ -205,19 +207,24 @@ static int rpi_ftpm_send(struct tpm_chip *chip, u8 *buf, size_t len)
 static int rpi_ftpm_recv(struct tpm_chip *chip, u8 *buf, size_t count)
 {
 	struct rpi_ftpm_priv *priv = dev_get_drvdata(&chip->dev);
-	const u8 *data_buf = priv->crb_base + RPI_CRB_DATA_BUFFER_OFF;
+	const u8 __iomem *data_buf = priv->crb_base + RPI_CRB_DATA_BUFFER_OFF;
 	u32 expected;
 
 	if (count < TPM_HEADER_SIZE)
 		return -EIO;
 
 	mutex_lock(&priv->smc_lock);
-	if (READ_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_CTRL_STS)) & 0x1U) {
+	if (ioread32(priv->crb_base + RPI_CRB_CTRL_STS) & 0x1U) {
 		mutex_unlock(&priv->smc_lock);
 		return -EIO;
 	}
 
-	memcpy(buf, data_buf, TPM_HEADER_SIZE);
+	/*
+	 * Read the first 8-byte quadword so the subsequent payload read starts
+	 * at 8-byte-aligned offset +8 (avoids unaligned ldp/stp on MEMREMAP_WC,
+	 * matching upstream Linux drivers/char/tpm/tpm_crb.c).
+	 */
+	memcpy_fromio(buf, data_buf, 8);
 	expected = be32_to_cpup((const __be32 *)&buf[2]);
 	if (expected < TPM_HEADER_SIZE || expected > count ||
 	    expected > RPI_CRB_DATA_BUFFER_SIZE) {
@@ -225,9 +232,7 @@ static int rpi_ftpm_recv(struct tpm_chip *chip, u8 *buf, size_t count)
 		return -EIO;
 	}
 
-	if (expected > TPM_HEADER_SIZE)
-		memcpy(buf + TPM_HEADER_SIZE, data_buf + TPM_HEADER_SIZE,
-		       expected - TPM_HEADER_SIZE);
+	memcpy_fromio(&buf[8], data_buf + 8, expected - 8);
 	mutex_unlock(&priv->smc_lock);
 
 	return (int)expected;
@@ -296,7 +301,7 @@ static ssize_t rpi_ftpm_nv_read(struct file *filp, char __user *ubuf,
 
 	mutex_lock(&priv->smc_lock);
 	dsb(sy);
-	memcpy(kbuf, priv->nvsync_shm, shm_sz);
+	memcpy_fromio(kbuf, (const void __iomem *)priv->nvsync_shm, shm_sz);
 	mutex_unlock(&priv->smc_lock);
 
 	if (copy_to_user(ubuf, (const u8 *)kbuf + *ppos, count)) {
@@ -458,17 +463,17 @@ static int rpi_ftpm_probe(struct platform_device *pdev)
 				    "rpi-ftpm-nvsync");
 
 	/* Map Normal Non-Cacheable (MEMREMAP_WC) matching TF-A MT_NON_CACHEABLE */
-	priv->crb_base = devm_memremap(dev, res_crb->start,
-				       resource_size(res_crb), MEMREMAP_WC);
-	if (IS_ERR(priv->crb_base))
-		return PTR_ERR(priv->crb_base);
+	priv->crb_base = (u8 __iomem *)devm_memremap(dev, res_crb->start,
+						     resource_size(res_crb), MEMREMAP_WC);
+	if (IS_ERR((void __force *)priv->crb_base))
+		return PTR_ERR((void __force *)priv->crb_base);
 
 	priv->nvsync_shm = devm_memremap(dev, res_nv->start,
 					 resource_size(res_nv), MEMREMAP_WC);
 	if (IS_ERR(priv->nvsync_shm))
 		return PTR_ERR(priv->nvsync_shm);
 
-	intf_id = READ_ONCE(*(u32 *)(priv->crb_base + RPI_CRB_INTF_ID));
+	intf_id = ioread32(priv->crb_base + RPI_CRB_INTF_ID);
 	if ((intf_id & 0xFU) != 0x1U) {
 		dev_err(dev, "Unexpected CRB INTF_ID: 0x%08x\n", intf_id);
 		return -ENODEV;
