@@ -59,35 +59,14 @@ While `piTPM` cannot provide hardware-grade tamper or theft resistance, it provi
 
 ## Install via APT Repository
 
-Pre-compiled packages build automatically every 6 hours against the latest **[Raspberry Pi OS](https://www.raspberrypi.com/software/)** kernels for **[Debian 13 Trixie](https://www.debian.org/releases/trixie/)** and **[Debian 12 Bookworm](https://www.debian.org/releases/bookworm/)** across both `rpi-v8` and `rpi-2712` flavours from [`archive.raspberrypi.com`](http://archive.raspberrypi.com/debian/), so `sudo apt upgrade` keeps your kernel module in sync with Raspberry Pi OS kernel updates without compiling on-device.
-
-Add the repository signing key, configure the DEB822 APT source, and install `pitpm`:
-
 ```bash
-sudo install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
-curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg \
-  | sudo tee /usr/share/keyrings/pitpm-archive-keyring.gpg >/dev/null
-sudo chmod 0644 /usr/share/keyrings/pitpm-archive-keyring.gpg
-
-SUITE="$(. /etc/os-release && echo "${VERSION_CODENAME:-trixie}")"
-cat <<EOF | sudo tee /etc/apt/sources.list.d/pitpm.sources >/dev/null
-Types: deb
-URIs: https://jay0lee.github.io/piTPM/
-Suites: ${SUITE}
-Components: main
-Architectures: arm64
-Signed-By: /usr/share/keyrings/pitpm-archive-keyring.gpg
-EOF
-
-sudo apt update
-sudo apt install -y pitpm
+sudo curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg -o /usr/share/keyrings/pitpm-archive-keyring.gpg
+sudo curl -fsSL https://jay0lee.github.io/piTPM/trixie.sources -o /etc/apt/sources.list.d/pitpm.sources
+sudo apt update && sudo apt install -y pitpm
 sudo reboot
 ```
 
-> **Custom Kernels:** If you run a self-compiled [Raspberry Pi Linux kernel](https://github.com/raspberrypi/linux) rather than stock `linux-image-rpi-v8` or `linux-image-rpi-2712`, install the [DKMS](https://github.com/dell/dkms) source package instead:
-> ```bash
-> sudo apt install -y rpi-ftpm rpi-ftpm-dkms
-> ```
+On [Raspberry Pi OS](https://www.raspberrypi.com/software/) [Bookworm](https://www.debian.org/releases/bookworm/), replace `trixie.sources` with `bookworm.sources`. On a self-compiled [Raspberry Pi Linux kernel](https://github.com/raspberrypi/linux), install `rpi-ftpm rpi-ftpm-dkms` via [DKMS](https://github.com/dell/dkms) instead of `pitpm`.
 
 ## Verification After Reboot
 

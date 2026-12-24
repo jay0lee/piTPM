@@ -228,7 +228,7 @@ jobs:
           b_p5 = m["suites"]["bookworm"]["flavours"]["2712"]["kver"]
           print(f"Pre-compiled ARM64 TrustZone fTPM 2.0 packages (`piTPM {m['pitpm_version']}`).\n")
           print("### Install via Official APT Repository")
-          print("```bash\nsudo install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d\ncurl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg \\\n  | sudo tee /usr/share/keyrings/pitpm-archive-keyring.gpg >/dev/null\nsudo chmod 0644 /usr/share/keyrings/pitpm-archive-keyring.gpg\n\nSUITE=\"$(. /etc/os-release && echo \"${VERSION_CODENAME:-trixie}\")\"\ncat <<EOF | sudo tee /etc/apt/sources.list.d/pitpm.sources >/dev/null\nTypes: deb\nURIs: https://jay0lee.github.io/piTPM/\nSuites: ${SUITE}\nComponents: main\nArchitectures: arm64\nSigned-By: /usr/share/keyrings/pitpm-archive-keyring.gpg\nEOF\n\nsudo apt update && sudo apt install -y pitpm && sudo reboot\n```\n")
+          print("```bash\nsudo curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg -o /usr/share/keyrings/pitpm-archive-keyring.gpg\nsudo curl -fsSL https://jay0lee.github.io/piTPM/trixie.sources -o /etc/apt/sources.list.d/pitpm.sources\nsudo apt update && sudo apt install -y pitpm\nsudo reboot\n```\n")
           print("### Pre-Compiled Kernel Coverage")
           print(f"- **Raspberry Pi OS Trixie (Debian 13):** `{t_v8}` & `{t_p5}`")
           print(f"- **Raspberry Pi OS Bookworm (Debian 12):** `{b_v8}` & `{b_p5}`")
