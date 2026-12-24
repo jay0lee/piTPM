@@ -116,7 +116,7 @@ for suite in trixie bookworm; do
 done
 popd >/dev/null
 
-# 5. Copy public keyring, build-state.json, one-line installer, .nojekyll, and index.html
+# 5. Copy public keyring, build-state.json, .nojekyll, and index.html
 cp -f "${MANIFEST}" "${OUT_REPO}/build-state.json"
 touch "${OUT_REPO}/.nojekyll"
 
@@ -126,51 +126,6 @@ fi
 if [ -f "${REPO_ROOT}/keyring/pitpm.gpg.asc" ]; then
     cp -f "${REPO_ROOT}/keyring/pitpm.gpg.asc" "${OUT_REPO}/pitpm.gpg.asc"
 fi
-
-cat > "${OUT_REPO}/install.sh" <<'SH'
-#!/bin/sh
-# One-step APT repository setup & installation script for piTPM (64-bit Raspberry Pi OS)
-set -eu
-
-if [ "$(id -u)" -ne 0 ]; then
-    echo "Please run as root: curl -fsSL https://jay0lee.github.io/piTPM/install.sh | sudo sh" >&2
-    exit 1
-fi
-
-ARCH="$(dpkg --print-architecture)"
-if [ "${ARCH}" != "arm64" ]; then
-    echo "Error: piTPM requires 64-bit (arm64) Raspberry Pi OS (detected: ${ARCH})." >&2
-    exit 1
-fi
-
-SUITE="trixie"
-if [ -f /etc/os-release ]; then
-    . /etc/os-release
-    case "${VERSION_CODENAME:-}" in
-        bookworm|trixie) SUITE="${VERSION_CODENAME}" ;;
-    esac
-fi
-
-install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
-curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg \
-    -o /usr/share/keyrings/pitpm-archive-keyring.gpg
-chmod 0644 /usr/share/keyrings/pitpm-archive-keyring.gpg
-
-cat > /etc/apt/sources.list.d/pitpm.sources <<EOF
-Types: deb
-URIs: https://jay0lee.github.io/piTPM/
-Suites: ${SUITE}
-Components: main
-Architectures: arm64
-Signed-By: /usr/share/keyrings/pitpm-archive-keyring.gpg
-EOF
-
-apt-get update
-apt-get install -y pitpm
-echo ""
-echo "[piTPM] Installed! Reboot your Raspberry Pi to activate /dev/tpm0 and /dev/tpmrm0."
-SH
-chmod 0755 "${OUT_REPO}/install.sh"
 
 python3 - "${MANIFEST}" "${OUT_REPO}/index.html" <<'PY'
 import datetime, html, json, sys
@@ -208,12 +163,11 @@ page = f"""<!DOCTYPE html>
     <strong>Security Warning — Not a Real Hardware TPM:</strong> <code>piTPM</code> is <strong>NOT</strong> a discrete hardware TPM and is <strong>NOT considered cryptographically secure</strong> against physical access, SD/NVMe tampering, or local <code>root</code> attackers because Raspberry Pi SoCs lack a hardware Secure Enclave and boot <code>EL3</code> firmware from unencrypted storage by default. If you need real hardware tamper or theft protection, attach a discrete SPI or I2C TPM 2.0 HAT such as <a href="https://www.infineon.com/cms/en/product/security-smart-card-solutions/optiga-embedded-security-solutions/optiga-tpm/">Infineon OPTIGA SLB 9670/9672</a> or <a href="https://letstrust.de/">LetsTrust TPM</a>. See the <a href="https://github.com/jay0lee/piTPM#security-comparison-real-hardware-tpm-vs-pitpm-vs-keys-on-disk">full comparison of Real TPM vs. piTPM vs. Keys on Disk</a>.
   </div>
 
-  <h2>Quick Install</h2>
-  <pre><code>curl -fsSL https://jay0lee.github.io/piTPM/install.sh | sudo sh</code></pre>
-
-  <h2>Manual APT Setup (DEB822)</h2>
-  <pre><code>curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg \\
+  <h2>Install via APT Repository (DEB822)</h2>
+  <pre><code>sudo install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
+curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg \\
   | sudo tee /usr/share/keyrings/pitpm-archive-keyring.gpg &gt;/dev/null
+sudo chmod 0644 /usr/share/keyrings/pitpm-archive-keyring.gpg
 
 SUITE="$(. /etc/os-release &amp;&amp; echo "${{VERSION_CODENAME:-trixie}}")"
 cat &lt;&lt;EOF | sudo tee /etc/apt/sources.list.d/pitpm.sources &gt;/dev/null
@@ -225,7 +179,9 @@ Architectures: arm64
 Signed-By: /usr/share/keyrings/pitpm-archive-keyring.gpg
 EOF
 
-sudo apt update &amp;&amp; sudo apt install -y pitpm</code></pre>
+sudo apt update
+sudo apt install -y pitpm
+sudo reboot</code></pre>
 
   <h2>Current Pre-Compiled Kernel Coverage (piTPM <code>{ver}</code>)</h2>
   <table>

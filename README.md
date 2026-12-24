@@ -15,8 +15,7 @@ Standards-compliant **[TCG TPM 2.0](https://trustedcomputinggroup.org/resource/t
 - [Supported Raspberry Pi Models](#supported-raspberry-pi-models)
 - [Security Comparison: Real Hardware TPM vs. `piTPM` vs. Keys on Disk](#security-comparison-real-hardware-tpm-vs-pitpm-vs-keys-on-disk)
   - [When Should You Use `piTPM`?](#when-should-you-use-pitpm)
-- [Quick Install via APT Repository](#quick-install-via-apt-repository)
-  - [Manual DEB822 APT Setup](#manual-deb822-apt-setup)
+- [Install via APT Repository](#install-via-apt-repository)
 - [Verification After Reboot](#verification-after-reboot)
   - [Headless Fail-Safe `tryboot` Mode](#headless-fail-safe-tryboot-mode)
 - [Technical Architecture](#technical-architecture)
@@ -58,20 +57,17 @@ While `piTPM` cannot provide hardware-grade tamper or theft resistance, it provi
 - **Good Fit:** Developing, CI-testing, and prototyping TPM 2.0, Measured Boot, Attestation, [OpenSSL 3 `tpm2` provider](https://github.com/tpm2-software/tpm2-openssl), [PKCS#11](https://github.com/tpm2-software/tpm2-pkcs11), [`clevis`](https://github.com/latchset/clevis), and [`systemd-cryptenroll`](https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html) workflows on stock Raspberry Pis; homelabs where physical access is trusted; keeping TLS, SSH, and VPN private keys out of application process memory and backups.
 - **Wrong Fit — Buy a Hardware TPM Instead:** Unattended edge deployments exposed to physical tampering or theft; compliance regimes requiring a FIPS 140-2/3 or TCG-certified hardware Root of Trust; defending persistent secrets against a malicious local `root` attacker.
 
-## Quick Install via APT Repository
+## Install via APT Repository
 
-Pre-compiled packages build automatically every 6 hours against the latest **[Raspberry Pi OS](https://www.raspberrypi.com/software/)** kernels for **[Debian 13 Trixie](https://www.debian.org/releases/trixie/)** and **[Debian 12 Bookworm](https://www.debian.org/releases/bookworm/)** across both `rpi-v8` and `rpi-2712` flavours from [`archive.raspberrypi.com`](http://archive.raspberrypi.com/debian/), so `sudo apt upgrade` keeps your kernel module in sync with Raspberry Pi OS kernel updates without compiling on-device:
+Pre-compiled packages build automatically every 6 hours against the latest **[Raspberry Pi OS](https://www.raspberrypi.com/software/)** kernels for **[Debian 13 Trixie](https://www.debian.org/releases/trixie/)** and **[Debian 12 Bookworm](https://www.debian.org/releases/bookworm/)** across both `rpi-v8` and `rpi-2712` flavours from [`archive.raspberrypi.com`](http://archive.raspberrypi.com/debian/), so `sudo apt upgrade` keeps your kernel module in sync with Raspberry Pi OS kernel updates without compiling on-device.
 
-```bash
-curl -fsSL https://jay0lee.github.io/piTPM/install.sh | sudo sh
-sudo reboot
-```
-
-### Manual DEB822 APT Setup
+Add the repository signing key, configure the DEB822 APT source, and install `pitpm`:
 
 ```bash
+sudo install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
 curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg \
   | sudo tee /usr/share/keyrings/pitpm-archive-keyring.gpg >/dev/null
+sudo chmod 0644 /usr/share/keyrings/pitpm-archive-keyring.gpg
 
 SUITE="$(. /etc/os-release && echo "${VERSION_CODENAME:-trixie}")"
 cat <<EOF | sudo tee /etc/apt/sources.list.d/pitpm.sources >/dev/null
