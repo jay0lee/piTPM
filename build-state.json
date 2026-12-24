@@ -1,0 +1,126 @@
+{
+  "fingerprint": "0e72449b7a65b236897180d2",
+  "needs_build": true,
+  "pitpm_upstream_version": "1.0.4",
+  "pitpm_version": "1.0.4-1",
+  "suites": {
+    "bookworm": {
+      "flavours": {
+        "2712": {
+          "base_prefix": "6.12.119+rpt",
+          "deb_version": "1:6.12.119-1+rpt1",
+          "deb_version_no_epoch": "6.12.119-1+rpt1",
+          "debs": [
+            {
+              "package": "linux-headers-6.12.119+rpt-common-rpi",
+              "sha256": "07487319fb326464744c585347a9f7d8669716ca1a0c1eb6cba3899d460069f8",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.12.119+rpt-common-rpi_6.12.119-1+rpt1_all.deb",
+              "version": "1:6.12.119-1+rpt1"
+            },
+            {
+              "package": "linux-kbuild-6.12.119+rpt",
+              "sha256": "e29d2b051a7095b1f49d515d9c53954b183c1ba92401ae9eaa5ca064cf385a9a",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-kbuild-6.12.119+rpt_6.12.119-1+rpt1_arm64.deb",
+              "version": "1:6.12.119-1+rpt1"
+            },
+            {
+              "package": "linux-headers-6.12.119+rpt-rpi-2712",
+              "sha256": "2be9289b97b51c1abb6842208f287b8d3b5d6d2c3ca388e177ab03fd71f0373b",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.12.119+rpt-rpi-2712_6.12.119-1+rpt1_arm64.deb",
+              "version": "1:6.12.119-1+rpt1"
+            }
+          ],
+          "headers_pkg": "linux-headers-6.12.119+rpt-rpi-2712",
+          "kver": "6.12.119+rpt-rpi-2712"
+        },
+        "v8": {
+          "base_prefix": "6.12.119+rpt",
+          "deb_version": "1:6.12.119-1+rpt1",
+          "deb_version_no_epoch": "6.12.119-1+rpt1",
+          "debs": [
+            {
+              "package": "linux-headers-6.12.119+rpt-common-rpi",
+              "sha256": "07487319fb326464744c585347a9f7d8669716ca1a0c1eb6cba3899d460069f8",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.12.119+rpt-common-rpi_6.12.119-1+rpt1_all.deb",
+              "version": "1:6.12.119-1+rpt1"
+            },
+            {
+              "package": "linux-kbuild-6.12.119+rpt",
+              "sha256": "e29d2b051a7095b1f49d515d9c53954b183c1ba92401ae9eaa5ca064cf385a9a",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-kbuild-6.12.119+rpt_6.12.119-1+rpt1_arm64.deb",
+              "version": "1:6.12.119-1+rpt1"
+            },
+            {
+              "package": "linux-headers-6.12.119+rpt-rpi-v8",
+              "sha256": "600e84170d14394035a1827458a22715f87f322b602de966c748cb4563216fcd",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.12.119+rpt-rpi-v8_6.12.119-1+rpt1_arm64.deb",
+              "version": "1:6.12.119-1+rpt1"
+            }
+          ],
+          "headers_pkg": "linux-headers-6.12.119+rpt-rpi-v8",
+          "kver": "6.12.119+rpt-rpi-v8"
+        }
+      },
+      "suite": "bookworm"
+    },
+    "trixie": {
+      "flavours": {
+        "2712": {
+          "base_prefix": "6.18.65+rpt",
+          "deb_version": "1:6.18.65-1+rpt1",
+          "deb_version_no_epoch": "6.18.65-1+rpt1",
+          "debs": [
+            {
+              "package": "linux-headers-6.18.65+rpt-common-rpi",
+              "sha256": "86b94115efd79619cf707f98ad2bc0d0c844ab48eabd07627c2a417a0db63b12",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.18.65+rpt-common-rpi_6.18.65-1+rpt1_all.deb",
+              "version": "1:6.18.65-1+rpt1"
+            },
+            {
+              "package": "linux-kbuild-6.18.65+rpt",
+              "sha256": "c55633ce095d058b7c9e85f9dcb622ff7dca4e7f54333f09720026e00bce311a",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-kbuild-6.18.65+rpt_6.18.65-1+rpt1_arm64.deb",
+              "version": "1:6.18.65-1+rpt1"
+            },
+            {
+              "package": "linux-headers-6.18.65+rpt-rpi-2712",
+              "sha256": "e2e40115b6d15be2b0b6a11d23b3bb7983d35d55aef8cd13fa916ffbb258b1df",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.18.65+rpt-rpi-2712_6.18.65-1+rpt1_arm64.deb",
+              "version": "1:6.18.65-1+rpt1"
+            }
+          ],
+          "headers_pkg": "linux-headers-6.18.65+rpt-rpi-2712",
+          "kver": "6.18.65+rpt-rpi-2712"
+        },
+        "v8": {
+          "base_prefix": "6.18.65+rpt",
+          "deb_version": "1:6.18.65-1+rpt1",
+          "deb_version_no_epoch": "6.18.65-1+rpt1",
+          "debs": [
+            {
+              "package": "linux-headers-6.18.65+rpt-common-rpi",
+              "sha256": "86b94115efd79619cf707f98ad2bc0d0c844ab48eabd07627c2a417a0db63b12",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.18.65+rpt-common-rpi_6.18.65-1+rpt1_all.deb",
+              "version": "1:6.18.65-1+rpt1"
+            },
+            {
+              "package": "linux-kbuild-6.18.65+rpt",
+              "sha256": "c55633ce095d058b7c9e85f9dcb622ff7dca4e7f54333f09720026e00bce311a",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-kbuild-6.18.65+rpt_6.18.65-1+rpt1_arm64.deb",
+              "version": "1:6.18.65-1+rpt1"
+            },
+            {
+              "package": "linux-headers-6.18.65+rpt-rpi-v8",
+              "sha256": "827a367751eb306e467575f583b41fc8f6726c5a1f5814b3c5447dffb9f90985",
+              "url": "http://archive.raspberrypi.com/debian/pool/main/l/linux/linux-headers-6.18.65+rpt-rpi-v8_6.18.65-1+rpt1_arm64.deb",
+              "version": "1:6.18.65-1+rpt1"
+            }
+          ],
+          "headers_pkg": "linux-headers-6.18.65+rpt-rpi-v8",
+          "kver": "6.18.65+rpt-rpi-v8"
+        }
+      },
+      "suite": "trixie"
+    }
+  }
+}

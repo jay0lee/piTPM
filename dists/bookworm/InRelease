@@ -1,0 +1,51 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: arm64 all
+Codename: bookworm
+Components: main
+Date: Thu, 24 Dec 2026 13:29:07 +0000
+Description: piTPM ARM TrustZone Firmware TPM 2.0 Repository for 64-bit Raspberry Pi OS (bookworm)
+Label: piTPM
+Origin: piTPM
+Suite: bookworm
+MD5Sum:
+ e686248db1a171636ee25c029f844b69              241 Release
+ e04f877dc5be9f46bc1b001e9a44aa6c             1769 main/binary-all/Packages
+ 08f67156368c40aad15b300148385ab0              886 main/binary-all/Packages.gz
+ 4cc8ea3d1d52a5ef522e8ea125efc074             8564 main/binary-arm64/Packages
+ a02c615eb62c720792106f413d8d56ad             2307 main/binary-arm64/Packages.gz
+SHA1:
+ f83ce67bfdfa3d392fb91edeb1055e172203fad6              241 Release
+ 1258af37725dc8d1325ca4cc624d725596af74ac             1769 main/binary-all/Packages
+ 7e3d89ac45dd56ab6bf5e145df8d7b5fd9ae9781              886 main/binary-all/Packages.gz
+ a143bd42ea6e78d75c814d4a77c424d99a611dc6             8564 main/binary-arm64/Packages
+ a4c74cfe59efe6a8f4f24611d9db7d309d0de2e2             2307 main/binary-arm64/Packages.gz
+SHA256:
+ 1a87e3e4321ec723627a1a4193be7526474f3c462a1337b60f94c382f33a7730              241 Release
+ 564ec06481470711757d98b7fbf70230bae5802e3f2798116e91d487abf6770c             1769 main/binary-all/Packages
+ 66dd3520d298a0c6a4a70fa11086fb646e2c1590e659ac5ddaa7c2efac729bfe              886 main/binary-all/Packages.gz
+ 84a68982ab1fe931a6c75a17302a6e67f74878963ad2fe87fa403ba4438cf073             8564 main/binary-arm64/Packages
+ 1b604d962efdc05c30c1219b2ba9529d1a014a461d91cc510d71490a30af1db5             2307 main/binary-arm64/Packages.gz
+SHA512:
+ 0f10fa4756392191b7c0b2dfe7168b9d9894df92dbab3cc8719e42b2322deceb127f97dafa838bff489ac1db745425e766c0734bf4a9d53026a963fd10799f81              241 Release
+ af985c61771c1e70821518fc4630c058ba0866c6e24150aa2afcf5371794184ad871215d32ff86eab9037afd67a9a123137876118da551f508a9a5367ea66bd5             1769 main/binary-all/Packages
+ 2b97b3ff42101e61e21c2559abc0982048beeb844e75447db7664268783b84a1d6fb581a733e829605aa78b4d23f0986632d37ec681d92d33399249fabd298c3              886 main/binary-all/Packages.gz
+ ccd26bd7dc9450a5b33025834ebdd5a5a27027447ed443c634494b04c2c96296e33305e7a37560b94b9fb982f79713ed26564dcb43ae94c137d8addd3a4012b4             8564 main/binary-arm64/Packages
+ 00a440dd649c90962a8ced41f4d2cbd78fd32b2c18406601db793da3548a3d9fa02ee4a42f6bdbfde88fc960f330df31e0b69101a2e364d657f83a2b3fba324e             2307 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEE2OrFa9js0jwwsQ3PT+mAUtN0z5UFAmstHiMACgkQT+mAUtN0
+z5WKPhAAoa4iCURfOBxaxX0RwDkXtSpIdkFnij4NLLbcQuVpIgKdavkr6OKcElGQ
+CZtk87yAkv05TQ64ClGgggaOzsfxMrMGc8QpTuGJQs1bXWQ4kd5wTy0tPL5T6Rfj
+wznxaKSDnhNIGF/O6iA9ZkbXrwBESf8AN7BOZ9q5uocJAXuXInfHmo5J0HNp2TxX
+Xz98jqQPz7bgH1jwQ2KO/t7XmPM+vucFWel0KukGqLcK6TPPKEGgGNIhg0KwRCts
+KOKD5PUDBm3unvqNV1Bgflusz1VaJBlt/aDMd9P8qqlqW2OvVlW8j6LQlTI9tH1D
+TWycaE3ZkqPfQ387/NTf0IaGtIbMzO/9ZB0ciwcla39spPNyfiDmHG2WWPuQiT63
+yR9kHpyiS4PUxYmAxa3DgkJgIDh9Si+nwVnwInin1YlT84MQZWTFjfQiH6BEnyVG
+bLwjfwnKux/Efs1Vn2ydfx4C9lKiYwo2Ig8PeqNIsMmpulgLu4Ik01birzylkQ6B
+HThE9kBmAnoidwB2+96LYk9pcoWneSvPV75QSlBDjK4lHvkt6EiaS8zLn2E1bInD
+hhGLa8Z2UzYCEosD5Rz8qjSpydJfwoBimmrAI5QRcfR0AVJY5gBsD30TiwQSUpwM
+Kea2oBe48aNldNx9ZRK5sm1saNMKYEJlghwPk/RRt4yq13RRsFw=
+=yrXY
+-----END PGP SIGNATURE-----

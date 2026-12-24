@@ -1,0 +1,6 @@
+Types: deb
+URIs: https://jay0lee.github.io/piTPM/
+Suites: bookworm
+Components: main
+Architectures: arm64
+Signed-By: /usr/share/keyrings/pitpm-archive-keyring.gpg

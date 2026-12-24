@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>piTPM APT Repository — ARM TrustZone TPM 2.0 for Raspberry Pi</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 820px; margin: 2.5rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1f2328; }
+    pre { background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; border: 1px solid #d0d7de; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #d0d7de; padding: 0.55rem 0.75rem; text-align: left; }
+    th { background: #f6f8fa; }
+    .caution { background: #ffebe9; border-left: 5px solid #cf222e; padding: 0.9rem 1.1rem; border-radius: 6px; margin: 1.25rem 0; }
+    .caution strong { color: #a40e26; }
+  </style>
+</head>
+<body>
+  <h1>piTPM Debian / Raspberry Pi OS APT Repository</h1>
+  <p>Official GPG-signed APT repository for <a href="https://github.com/jay0lee/piTPM"><strong>piTPM</strong></a> — unified 64-bit <a href="https://www.trustedfirmware.org/projects/tf-a/">ARM Trusted Firmware-A</a> <code>EL3</code> Firmware TPM 2.0 interface powered by <a href="https://github.com/microsoft/ms-tpm-20-ref">Microsoft <code>ms-tpm-20-ref</code></a> and <a href="https://github.com/wolfSSL/wolfssl">wolfSSL <code>wolfCrypt</code></a>, adapted from <a href="https://github.com/jay0lee/rasputwin">RasPutWin</a> for <a href="https://www.raspberrypi.com/software/">Raspberry Pi OS</a> on <a href="https://www.raspberrypi.com/products/raspberry-pi-5/">Raspberry Pi 5</a> / <a href="https://www.raspberrypi.com/products/raspberry-pi-500/">500</a> / <a href="https://www.raspberrypi.com/products/raspberry-pi-500-plus/">500+</a> / <a href="https://www.raspberrypi.com/products/compute-module-5/">CM5</a>, <a href="https://www.raspberrypi.com/products/raspberry-pi-4-model-b/">Pi 4</a> / <a href="https://www.raspberrypi.com/products/raspberry-pi-400-unit/">400</a> / <a href="https://www.raspberrypi.com/products/compute-module-4/">CM4</a>, and <a href="https://www.raspberrypi.com/products/raspberry-pi-3-model-b-plus/">Pi 3</a> / <a href="https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/">Zero 2 W</a> / <a href="https://www.raspberrypi.com/products/compute-module-3-plus/">CM3+</a>.</p>
+
+  <div class="caution">
+    <strong>Security Warning — Not a Real Hardware TPM:</strong> <code>piTPM</code> is <strong>NOT</strong> a discrete hardware TPM and is <strong>NOT considered cryptographically secure</strong> against physical access, SD/NVMe tampering, or local <code>root</code> attackers because Raspberry Pi SoCs lack a hardware Secure Enclave and boot <code>EL3</code> firmware from unencrypted storage by default. If you need real hardware tamper or theft protection, attach a discrete SPI or I2C TPM 2.0 HAT such as <a href="https://www.infineon.com/cms/en/product/security-smart-card-solutions/optiga-embedded-security-solutions/optiga-tpm/">Infineon OPTIGA SLB 9670/9672</a> or <a href="https://letstrust.de/">LetsTrust TPM</a>. See the <a href="https://github.com/jay0lee/piTPM#security-comparison-real-hardware-tpm-vs-pitpm-vs-keys-on-disk">full comparison of Real TPM vs. piTPM vs. Keys on Disk</a>.
+  </div>
+
+  <h2>Install via APT Repository</h2>
+  <pre><code>sudo curl -fsSL https://jay0lee.github.io/piTPM/pitpm-archive-keyring.gpg -o /usr/share/keyrings/pitpm-archive-keyring.gpg
+sudo curl -fsSL https://jay0lee.github.io/piTPM/trixie.sources -o /etc/apt/sources.list.d/pitpm.sources
+sudo apt update &amp;&amp; sudo apt install -y pitpm
+sudo reboot</code></pre>
+  <p><small>On Raspberry Pi OS Bookworm, replace <code>trixie.sources</code> with <code>bookworm.sources</code>.</small></p>
+
+  <h2>Current Pre-Compiled Kernel Coverage (piTPM <code>1.0.4-1</code>)</h2>
+  <table>
+    <thead><tr><th>Suite</th><th>4K Kernel (<code>rpi-v8</code>: Pi 3 / Zero 2 W / Pi 4 / 400)</th><th>16K Kernel (<code>rpi-2712</code>: Pi 5 / 500 / CM5)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>trixie</strong> (Debian 13)</td><td><code>6.18.65+rpt-rpi-v8</code></td><td><code>6.18.65+rpt-rpi-2712</code></td></tr>
+      <tr><td><strong>bookworm</strong> (Debian 12)</td><td><code>6.12.119+rpt-rpi-v8</code></td><td><code>6.12.119+rpt-rpi-2712</code></td></tr>
+    </tbody>
+  </table>
+  <p><small>Last updated automatically by GitHub Actions: 2026-12-24 13:29 UTC</small></p>
+</body>
+</html>

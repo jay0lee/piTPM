@@ -1,0 +1,44 @@
+Package: pitpm
+Source: rpi-ftpm
+Version: 1.0.4-1
+Architecture: all
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Installed-Size: 8
+Depends: rpi-ftpm (>= 1.0.4-1)
+Filename: pool/common/pitpm_1.0.4-1_all.deb
+Size: 2380
+MD5sum: 3f6045edb34ba4c6f96a1af0f74c3042
+SHA1: 65d53ae4bd8de3532c0e1e3a53b4c506d6685c14
+SHA256: 5ba29ce71e8702219f9aa08bca479c8720da7ed0bef480c4b9e3a7c711c9f772
+Section: admin
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: ARM TrustZone Firmware TPM 2.0 for 64-bit Raspberry Pi OS (metapackage)
+ Top-level convenience metapackage for piTPM. Installing this package pulls in
+ the unified ARM TrustZone (EL3) Firmware TPM 2.0 firmware, encrypted NV
+ persistence daemon, early-boot initramfs hooks, and pre-compiled Linux kernel
+ modules for 64-bit Raspberry Pi OS (Pi 5 / Pi 500 / CM5, Pi 4 / Pi 400 / CM4,
+ and Pi 3 / Zero 2 W / CM3).
+
+Package: rpi-ftpm-dkms
+Source: rpi-ftpm
+Version: 1.0.4-1
+Architecture: all
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Installed-Size: 39
+Depends: dkms (>= 2.8)
+Provides: rpi-ftpm-kmod
+Filename: pool/common/rpi-ftpm-dkms_1.0.4-1_all.deb
+Size: 10196
+MD5sum: 287971a9ec6e06e475d909d512ef2dcd
+SHA1: 781596f6e26d09fdf958270f83d2e8799308b451
+SHA256: c114243c78e69df225959ef2b3638fd5ca262e25e9dacbd5b9a3bd8805d1e532
+Section: admin
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: ARM TrustZone Firmware TPM 2.0 Linux DKMS source for Raspberry Pi
+ Optional DKMS source package for building rpi_ftpm.ko locally against custom
+ or self-compiled Raspberry Pi Linux kernels. Standard Raspberry Pi OS users
+ installing from the piTPM APT repository automatically receive pre-compiled
+ binary kernel modules via rpi-ftpm-modules-rpi without needing DKMS.
+

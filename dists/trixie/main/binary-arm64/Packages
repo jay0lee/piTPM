@@ -1,0 +1,196 @@
+Package: pitpm
+Source: rpi-ftpm
+Version: 1.0.4-1
+Architecture: all
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Installed-Size: 8
+Depends: rpi-ftpm (>= 1.0.4-1)
+Filename: pool/common/pitpm_1.0.4-1_all.deb
+Size: 2380
+MD5sum: 3f6045edb34ba4c6f96a1af0f74c3042
+SHA1: 65d53ae4bd8de3532c0e1e3a53b4c506d6685c14
+SHA256: 5ba29ce71e8702219f9aa08bca479c8720da7ed0bef480c4b9e3a7c711c9f772
+Section: admin
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: ARM TrustZone Firmware TPM 2.0 for 64-bit Raspberry Pi OS (metapackage)
+ Top-level convenience metapackage for piTPM. Installing this package pulls in
+ the unified ARM TrustZone (EL3) Firmware TPM 2.0 firmware, encrypted NV
+ persistence daemon, early-boot initramfs hooks, and pre-compiled Linux kernel
+ modules for 64-bit Raspberry Pi OS (Pi 5 / Pi 500 / CM5, Pi 4 / Pi 400 / CM4,
+ and Pi 3 / Zero 2 W / CM3).
+
+Package: rpi-ftpm
+Version: 1.0.4-1
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Installed-Size: 968
+Depends: rpi-ftpm-modules-rpi | rpi-ftpm-kmod, initramfs-tools, python3, systemd, libc6 (>= 2.34)
+Recommends: tpm2-tools
+Breaks: rpi-ftpm-dkms (<< 1.0.1~)
+Replaces: rpi-ftpm-dkms (<< 1.0.1~)
+Filename: pool/common/rpi-ftpm_1.0.4-1_arm64.deb
+Size: 211376
+MD5sum: c398de8e6b3ba3ac0fb9a8cd81f629e3
+SHA1: 27135c40eb601a26a20129d2bfa71d60a8f4ed5b
+SHA256: 48bbc05c2052edaf8ba2bce612697466eb31059d73d5f8593aa957dbe5190242
+Section: admin
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: ARM TrustZone Firmware TPM 2.0 firmware and daemon for Raspberry Pi
+ Unified 64-bit ARM TrustZone (EL3) Firmware TPM 2.0 (ms-tpm-20-ref + wolfCrypt)
+ supporting Raspberry Pi 5 / CM5 / Pi 500 (BCM2712), Raspberry Pi 4 / CM4 /
+ Pi 400 (BCM2711), and Raspberry Pi 3 / Zero 2 W / CM3 (BCM2837).
+ Includes pre-OS deterministic measured boot (PCR 0/1/4/8/9), TCG2 event log,
+ early-boot initramfs integration, storage-backed A/B encrypted+HMAC NV
+ persistence daemon (rpi-ftpm-nvsyncd), and fail-safe tryboot CLI (rpi-ftpm-ctl).
+
+Package: rpi-ftpm-dkms
+Source: rpi-ftpm
+Version: 1.0.4-1
+Architecture: all
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Installed-Size: 39
+Depends: dkms (>= 2.8)
+Provides: rpi-ftpm-kmod
+Filename: pool/common/rpi-ftpm-dkms_1.0.4-1_all.deb
+Size: 10196
+MD5sum: 287971a9ec6e06e475d909d512ef2dcd
+SHA1: 781596f6e26d09fdf958270f83d2e8799308b451
+SHA256: c114243c78e69df225959ef2b3638fd5ca262e25e9dacbd5b9a3bd8805d1e532
+Section: admin
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: ARM TrustZone Firmware TPM 2.0 Linux DKMS source for Raspberry Pi
+ Optional DKMS source package for building rpi_ftpm.ko locally against custom
+ or self-compiled Raspberry Pi Linux kernels. Standard Raspberry Pi OS users
+ installing from the piTPM APT repository automatically receive pre-compiled
+ binary kernel modules via rpi-ftpm-modules-rpi without needing DKMS.
+
+Package: rpi-ftpm-modules-6.18.65+rpt-rpi-2712
+Version: 1.0.2+6.18.65-1+rpt1
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Recommends: linux-image-6.18.65+rpt-rpi-2712
+Provides: rpi-ftpm-kmod
+Filename: pool/trixie/rpi-ftpm-modules-6.18.65-rpt-rpi-2712_1.0.2-6.18.65-1-rpt1_arm64.deb
+Size: 6438
+MD5sum: 79ce599ee516f50edc47af802d7a83d5
+SHA1: 6d2ef33e3e4342cde78cfd1651b567f6c499b3bd
+SHA256: 8f42cd7984c66a67b1395a0be5a9828b94146d33cc6a4d7122c7360fe656b774
+Section: kernel
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: Pre-compiled piTPM TrustZone fTPM 2.0 kernel module for Linux 6.18.65+rpt-rpi-2712
+ Pre-built rpi_ftpm.ko.xz kernel module compiled against official Raspberry Pi OS
+ headers for Linux 6.18.65+rpt-rpi-2712.
+
+Package: rpi-ftpm-modules-6.18.65+rpt-rpi-2712
+Version: 1.0.3+6.18.65-1+rpt1
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Recommends: linux-image-6.18.65+rpt-rpi-2712
+Provides: rpi-ftpm-kmod
+Filename: pool/trixie/rpi-ftpm-modules-6.18.65-rpt-rpi-2712_1.0.3-6.18.65-1-rpt1_arm64.deb
+Size: 6436
+MD5sum: 887af869354a0c1c10a7edd64cda67ac
+SHA1: 656c4569edb2418e09b2b953909aa3012d6c0731
+SHA256: 6bac43d4d7c368f5255b1636b6f03119167704dce193699317df1c8f2411ae8e
+Section: kernel
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: Pre-compiled piTPM TrustZone fTPM 2.0 kernel module for Linux 6.18.65+rpt-rpi-2712
+ Pre-built rpi_ftpm.ko.xz kernel module compiled against official Raspberry Pi OS
+ headers for Linux 6.18.65+rpt-rpi-2712.
+
+Package: rpi-ftpm-modules-6.18.65+rpt-rpi-2712
+Version: 1.0.4+6.18.65-1+rpt1
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Recommends: linux-image-6.18.65+rpt-rpi-2712
+Provides: rpi-ftpm-kmod
+Filename: pool/trixie/rpi-ftpm-modules-6.18.65-rpt-rpi-2712_1.0.4-6.18.65-1-rpt1_arm64.deb
+Size: 6438
+MD5sum: b619956b684b2c585b5d54220cc98d1f
+SHA1: e177ec880511c0214fa80251fa22c831d38f2856
+SHA256: a99bf9ee21713f8aa206cb0cd55b5c0db08240a64738ec430406d60485f02a40
+Section: kernel
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: Pre-compiled piTPM TrustZone fTPM 2.0 kernel module for Linux 6.18.65+rpt-rpi-2712
+ Pre-built rpi_ftpm.ko.xz kernel module compiled against official Raspberry Pi OS
+ headers for Linux 6.18.65+rpt-rpi-2712.
+
+Package: rpi-ftpm-modules-6.18.65+rpt-rpi-v8
+Version: 1.0.2+6.18.65-1+rpt1
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Recommends: linux-image-6.18.65+rpt-rpi-v8
+Provides: rpi-ftpm-kmod
+Filename: pool/trixie/rpi-ftpm-modules-6.18.65-rpt-rpi-v8_1.0.2-6.18.65-1-rpt1_arm64.deb
+Size: 6396
+MD5sum: 3f00b842565627f37b6d19e538149333
+SHA1: fb99febf8eda2daf9d7e1a227421a7612d914908
+SHA256: d4cd93e021a201f42b2b5089f95e3a0b67e2a50d5c8bea9658b0e85b09ddd9e6
+Section: kernel
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: Pre-compiled piTPM TrustZone fTPM 2.0 kernel module for Linux 6.18.65+rpt-rpi-v8
+ Pre-built rpi_ftpm.ko.xz kernel module compiled against official Raspberry Pi OS
+ headers for Linux 6.18.65+rpt-rpi-v8.
+
+Package: rpi-ftpm-modules-6.18.65+rpt-rpi-v8
+Version: 1.0.3+6.18.65-1+rpt1
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Recommends: linux-image-6.18.65+rpt-rpi-v8
+Provides: rpi-ftpm-kmod
+Filename: pool/trixie/rpi-ftpm-modules-6.18.65-rpt-rpi-v8_1.0.3-6.18.65-1-rpt1_arm64.deb
+Size: 6398
+MD5sum: eb2d84f3afaf10c3f6d8b35134b2c06a
+SHA1: 8649cdd1a710f4460675dd4bfefe24bfa5bb8110
+SHA256: eaa3cdd737019fecbee62125694c594afbc233e55e0e722b822df6802b918d58
+Section: kernel
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: Pre-compiled piTPM TrustZone fTPM 2.0 kernel module for Linux 6.18.65+rpt-rpi-v8
+ Pre-built rpi_ftpm.ko.xz kernel module compiled against official Raspberry Pi OS
+ headers for Linux 6.18.65+rpt-rpi-v8.
+
+Package: rpi-ftpm-modules-6.18.65+rpt-rpi-v8
+Version: 1.0.4+6.18.65-1+rpt1
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Recommends: linux-image-6.18.65+rpt-rpi-v8
+Provides: rpi-ftpm-kmod
+Filename: pool/trixie/rpi-ftpm-modules-6.18.65-rpt-rpi-v8_1.0.4-6.18.65-1-rpt1_arm64.deb
+Size: 6400
+MD5sum: efeaf8912cd7bd81ca720fa2ffbaae54
+SHA1: 3d02571cd6c8526cc672eff77df6f2fc67833398
+SHA256: 1c65e37bc4a215d22f15a46f6cecc8738a80053e4c82f15ad239076d63af788a
+Section: kernel
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: Pre-compiled piTPM TrustZone fTPM 2.0 kernel module for Linux 6.18.65+rpt-rpi-v8
+ Pre-built rpi_ftpm.ko.xz kernel module compiled against official Raspberry Pi OS
+ headers for Linux 6.18.65+rpt-rpi-v8.
+
+Package: rpi-ftpm-modules-rpi
+Version: 1.0.4+6.18.65-1+rpt1~trixie
+Architecture: arm64
+Maintainer: Jay Lee <jay0lee@users.noreply.github.com>
+Depends: rpi-ftpm-modules-6.18.65+rpt-rpi-v8 (= 1.0.4+6.18.65-1+rpt1), rpi-ftpm-modules-6.18.65+rpt-rpi-2712 (= 1.0.4+6.18.65-1+rpt1)
+Provides: rpi-ftpm-kmod
+Filename: pool/trixie/rpi-ftpm-modules-rpi_1.0.4-6.18.65-1-rpt1-trixie_arm64.deb
+Size: 882
+MD5sum: 76938da3b0ff0539141b72c25bca7405
+SHA1: 6f448e644f33b7f9499c580eb3158481522ed1d5
+SHA256: a65af27dba0741fe0626f50ac69d00204ca6a4c6dfc41dd4317229679fd422b8
+Section: kernel
+Priority: optional
+Homepage: https://github.com/jay0lee/piTPM
+Description: Pre-compiled piTPM kernel modules for 64-bit Raspberry Pi OS (trixie)
+ Rolling metapackage pulling in pre-built rpi_ftpm.ko.xz modules for both
+ rpi-v8 (4K page: Pi 3 / Zero 2 W / Pi 4 / Pi 400) and rpi-2712 (16K page: Pi 5)
+ kernels on Raspberry Pi OS trixie.
+
