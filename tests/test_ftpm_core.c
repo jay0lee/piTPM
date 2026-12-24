@@ -26,6 +26,11 @@
 
 #include "../firmware/ftpm-el3/plat/rpi_ftpm_el3.h"
 
+static uint16_t rd_be16(const uint8_t *p)
+{
+	return ((uint16_t)p[0] << 8) | (uint16_t)p[1];
+}
+
 static uint32_t rd_be32(const uint8_t *p)
 {
 	return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |

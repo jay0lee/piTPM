@@ -17,9 +17,10 @@ mkdir -p "${OUT_DIR}/obj"
 
 CFLAGS=(
     -O2
+    -g
     -mstrict-align
     -fsanitize=alignment
-    -fsanitize-trap=alignment
+    -fno-sanitize-recover=alignment
     -ffunction-sections
     -fdata-sections
     -DFTPM_USERSPACE_TEST
@@ -88,6 +89,6 @@ wait
 "${CC}" -O2 -I"${REPO_ROOT}/include" -c "${SCRIPT_DIR}/test_ftpm_core.c" -o "${OUT_DIR}/obj/test_ftpm_core.o"
 
 ar rcs "${OUT_DIR}/libftpm_test.a" "${OUT_DIR}/obj"/wolf_*.o "${OUT_DIR}/obj"/bn_*.o "${OUT_DIR}/obj"/tpm_*.o "${OUT_DIR}/obj/plat_rpi.o" "${OUT_DIR}/obj/measured_boot.o" "${OUT_DIR}/obj/setjmp_aarch64.o"
-"${CC}" -Wl,--gc-sections "${OUT_DIR}/obj/test_ftpm_core.o" "${OUT_DIR}/libftpm_test.a" -o "${OUT_DIR}/test_ftpm_core"
+"${CC}" -fsanitize=alignment -fno-sanitize-recover=alignment -Wl,--gc-sections "${OUT_DIR}/obj/test_ftpm_core.o" "${OUT_DIR}/libftpm_test.a" -o "${OUT_DIR}/test_ftpm_core"
 echo "[test] Running ${OUT_DIR}/test_ftpm_core..."
 "${OUT_DIR}/test_ftpm_core"
